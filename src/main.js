@@ -577,6 +577,17 @@ document.getElementById('f-image').addEventListener('change', async (e) => {
 /* ============ ADD BOOK FORM ============ */
 document.getElementById('f-status').addEventListener('change', () => syncStatusDetails());
 document.getElementById('f-status-detail').addEventListener('change', updateStatusDependentFields);
+document.getElementById('f-date').addEventListener('input', (event) => {
+  const input = event.currentTarget;
+  const digitsBeforeCursor = input.value.slice(0, input.selectionStart ?? input.value.length).replace(/\D/g, '').length;
+  const digits = input.value.replace(/\D/g, '').slice(0, 8);
+  let formatted = digits.slice(0, 4);
+  if (digits.length > 4) formatted += `-${digits.slice(4, 6)}`;
+  if (digits.length > 6) formatted += `-${digits.slice(6, 8)}`;
+  input.value = formatted;
+  const cursor = Math.min(formatted.length, digitsBeforeCursor + (digitsBeforeCursor >= 4 ? 1 : 0) + (digitsBeforeCursor >= 6 ? 1 : 0));
+  input.setSelectionRange(cursor, cursor);
+});
 
 function populatePlanMonthSelect() {
   const sel = document.getElementById('f-planmonth');
