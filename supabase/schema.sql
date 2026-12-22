@@ -215,3 +215,24 @@ create policy "covers_delete_own" on storage.objects
 -- Kesz. Ha mindent lefuttattal, a Table Editor-ban latnod kell a profiles,
 -- books es reading_log tablakat, a Storage fulon pedig a "covers" bucket-et.
 -- ============================================================================
+
+-- Year Wrapped: user-local timezone and private, read-only annual snapshots.
+alter table public.profiles add column if not exists time_zone text;
+
+create table if not exists public.year_wrapped (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  year smallint not null check (year between 1900 and 2200),
+  payload jsonb not null,
+  is_final boolean not null default false,
+  generated_at timestamptz not null default now(),
+  primary key (user_id, year)
+);
+alter table public.year_wrapped enable row level security;
+drop policy if exists year_wrapped_select_own on public.year_wrapped;
+create policy year_wrapped_select_own on public.year_wrapped
+  for select to authenticated using (auth.uid() = user_id);
+revoke all on public.year_wrapped from anon, authenticated;
+grant select on public.year_wrapped to authenticated;
+
+-- The private payload builder and idempotent pg_cron scheduling are in
+-- supabase/year_wrapped.sql so they can be reviewed/deployed independently.
