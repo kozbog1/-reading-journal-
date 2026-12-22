@@ -77,12 +77,39 @@ test('az archívum csak eltárolt éveket ad vissza, csökkenő sorrendben', () 
   ], 2026), [2025, 2024]);
 });
 
-test('összehasonlító slide csak előző évi snapshot esetén készül', () => {
+test('a 12 főoldal mindig elkészül, de összehasonlító értéket csak valós előző évi adatból mutat', () => {
   const metrics = buildYearWrappedMetrics(2026, {
     books: [{ title: 'A', status: 'elolvasva', date: '2026-05-01', pages: 100, rating: 0 }]
   });
-  assert.equal(buildWrappedSlides(metrics).some(slide => slide.type === 'compare'), false);
-  assert.equal(buildWrappedSlides(metrics, { booksRead: 1, loggedPages: 0, readingDays: 0 }).some(slide => slide.type === 'compare'), true);
+  const slides = buildWrappedSlides(metrics);
+  assert.equal(slides.length, 12);
+  assert.equal(slides.some(slide => slide.type === 'compare' && slide.metrics?.length), false);
+  assert.match(slides.find(slide => slide.type === 'compare').title, /nincs összehasonlítható/);
+  const previous = { year: 2025, booksRead: 1, loggedPages: 0, readingDays: 0, coverage: { completedBooks: true, readingLog: false } };
+  assert.equal(buildWrappedSlides(metrics, previous).find(slide => slide.type === 'compare').metrics.length, 1);
+});
+
+test('a Wrapped tényleges naplóadatból számol sorozatot és csak feltétel esetén ad dinamikus oldalt', () => {
+  const metrics = buildYearWrappedMetrics(2026, {
+    books: [
+      { title: 'Első', author: 'A', status: 'elolvasva', date: '2026-02-01', pages: 200, genres: ['Fantasy'] },
+      { title: 'Második', author: 'B', status: 'elolvasva', date: '2026-02-03', pages: 150, genres: ['Krimi'] }
+    ],
+    readingLog: [
+      { log_date: '2026-02-01', pages: 10 },
+      { log_date: '2026-02-02', pages: 15 },
+      { log_date: '2026-02-03', pages: 20 }
+    ]
+  });
+  assert.equal(metrics.longestStreak, 3);
+  const slides = buildWrappedSlides(metrics);
+  assert.ok(slides.some(slide => slide.type === 'extra-streak'));
+  assert.ok(slides.some(slide => slide.type === 'extra-gem'));
+  assert.ok(slides.find(slide => slide.type === 'highlights').items.some(item => item.title === 'Második' && item.value === '2026-02-03 · B'));
+  const prior = { year: 2025, booksRead: 1, loggedPages: 80, coverage: { completedBooks: true, readingLog: true } };
+  assert.ok(buildWrappedSlides(metrics, prior, [prior]).some(slide => slide.type === 'extra-record'));
+  const tiedRecord = { ...prior, booksRead: 2 };
+  assert.ok(!buildWrappedSlides(metrics, tiedRecord, [tiedRecord]).some(slide => slide.type === 'extra-record'));
 });
 
 test('a hiányzó adat nem lesz nulla az éves összehasonlításban', () => {

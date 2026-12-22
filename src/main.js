@@ -1511,7 +1511,7 @@ function renderWrappedArchive() {
   screen.querySelector('.wrapped-close').addEventListener('click', closeYearWrapped);
   screen.querySelectorAll('.wrapped-year-button').forEach(button => button.addEventListener('click', () => {
     const row = wrappedRows.find(item => Number(item.year) === Number(button.dataset.year));
-    if (row?.payload) showWrappedSlides(row.payload, row.year, true);
+    if (row?.payload) showWrappedSlides(row.payload, row.year, true, wrappedRows.find(item => Number(item.year) === Number(row.year) - 1)?.payload || null, wrappedRows.filter(item => Number(item.year) < Number(row.year)).map(item => item.payload));
   }));
 }
 
@@ -1590,7 +1590,7 @@ function openYearWrapped(mode = 'wrapped') {
   const existing = wrappedRows.find(row => Number(row.year) === year);
   const liveMetrics = buildYearWrappedMetrics(year, {
     books: wrappedCurrentRows(),
-    readingLog: Object.entries(readingLog).map(([log_date, pages]) => ({ log_date, pages, duration_minutes: readingLogMeta[log_date]?.durationMinutes || 0 })),
+    readingLog: Object.entries(readingLog).map(([log_date, pages]) => ({ log_date, pages, duration_minutes: readingLogMeta[log_date]?.durationMinutes || 0, is_evening: !!readingLogMeta[log_date]?.isEvening })),
     challengeState: Object.values(challengeState)
   }, wrappedTimeZone);
   const metrics = existing?.is_final ? existing.payload : (liveMetrics || existing?.payload || null);
@@ -1600,7 +1600,7 @@ function openYearWrapped(mode = 'wrapped') {
     return;
   }
   const previous = wrappedRows.find(row => Number(row.year) === year - 1)?.payload || null;
-  showWrappedSlides(metrics, year, false, previous);
+  showWrappedSlides(metrics, year, false, previous, wrappedRows.filter(row => Number(row.year) < year).map(row => row.payload));
 }
 
 function closeYearWrapped() {
@@ -1614,21 +1614,26 @@ function wrappedNumber(value) {
   return typeof value === 'number' ? value.toLocaleString('hu-HU') : String(value ?? '');
 }
 
-function showWrappedSlides(metrics, year, archived = false, previousMetrics = null) {
+function showWrappedSlides(metrics, year, archived = false, previousMetrics = null, historyMetrics = []) {
   const screen = document.getElementById('yearWrappedScreen');
-  wrappedSlides = buildWrappedSlides(metrics, previousMetrics);
+  wrappedSlides = buildWrappedSlides(metrics, previousMetrics, historyMetrics);
   wrappedSlideIndex = 0;
   screen.classList.remove('wrapped-archive-mode');
   const render = () => {
     const slide = wrappedSlides[wrappedSlideIndex];
     const metricCards = (slide.metrics || []).map(metric => `<div class="wrapped-stat"><strong>${wrappedNumber(metric.value)}</strong><span>${escapeHtml(metric.label)}</span></div>`).join('');
-    const monthly = slide.monthly ? `<div class="wrapped-month-grid">${slide.monthly.map(item => `<div><span>${MONTH_NAMES[item.month - 1].slice(0, 3)}</span><strong>${wrappedNumber(item.books)} könyv</strong><small>${wrappedNumber(item.pages)} oldal</small></div>`).join('')}</div>` : '';
-    screen.innerHTML = `<div class="wrapped-story" data-slide-type="${slide.type}"><div class="wrapped-progress">${wrappedSlides.map((_, index) => `<span class="${index <= wrappedSlideIndex ? 'done' : ''}"></span>`).join('')}</div><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><div class="wrapped-story-content"><p class="wrapped-eyebrow">${escapeHtml(slide.eyebrow || String(year))}${archived ? ' · ARCHÍVUM' : ''}</p><h2>${escapeHtml(slide.title || '')}</h2>${slide.body ? `<p class="wrapped-story-body">${escapeHtml(slide.body)}</p>` : ''}${metricCards ? `<div class="wrapped-stats">${metricCards}</div>` : ''}${monthly}${slide.highlight ? `<p class="wrapped-highlight">${escapeHtml(slide.highlight)}</p>` : ''}</div><div class="wrapped-controls"><button type="button" class="wrapped-prev" ${wrappedSlideIndex === 0 ? 'disabled' : ''}>← Előző</button><span>${wrappedSlideIndex + 1} / ${wrappedSlides.length}</span><button type="button" class="wrapped-next">${wrappedSlideIndex === wrappedSlides.length - 1 ? 'Vége' : 'Tovább →'}</button></div><div class="wrapped-actions"><button type="button" class="wrapped-export">Kép mentése</button><button type="button" class="wrapped-share">Megosztás</button></div></div>`;
+    const monthlyMax = Math.max(1, ...(slide.monthly || []).map(item => item.pages || item.books || item.minutes || 0));
+    const monthly = slide.monthly ? `<div class="wrapped-month-grid wrapped-month-chart" role="img" aria-label="Havi olvasási aktivitás">${slide.monthly.map(item => { const amount = item.pages || item.books || item.minutes || 0; const unit = item.pages ? 'oldal' : item.books ? 'könyv' : item.minutes ? 'perc' : 'adat nélkül'; return `<div title="${MONTH_NAMES[item.month - 1]}: ${wrappedNumber(amount)} ${unit}"><span>${MONTH_NAMES[item.month - 1].slice(0, 3)}</span><i style="--month-height:${Math.max(amount ? 8 : 2, amount / monthlyMax * 100)}%"></i><strong>${amount ? wrappedNumber(amount) : '—'}</strong><small>${item.days ? `${wrappedNumber(item.days)} nap` : unit}</small></div>`; }).join('')}</div>` : '';
+    const items = slide.items?.length ? `<ol class="wrapped-story-list">${slide.items.map(item => `<li>${item.rank ? `<b class="wrapped-rank">${item.rank}</b>` : '<i class="wrapped-list-mark">✦</i>'}<span>${escapeHtml(item.title || String(item))}</span>${item.value ? `<small>${escapeHtml(item.value)}</small>` : ''}</li>`).join('')}</ol>` : '';
+    const personality = slide.type === 'personality' ? '<div class="wrapped-personality-mark" aria-hidden="true">✦</div>' : '';
+    const yearMark = slide.type === 'cover' ? `<div class="wrapped-year-mark">${escapeHtml(String(slide.year || year))}</div>` : '';
+    screen.innerHTML = `<div class="wrapped-story" data-slide-type="${slide.type}"><div class="wrapped-progress">${wrappedSlides.map((_, index) => `<span class="${index <= wrappedSlideIndex ? 'done' : ''}"></span>`).join('')}</div><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><div class="wrapped-story-content">${yearMark}${personality}<p class="wrapped-eyebrow">${escapeHtml(slide.eyebrow || String(year))}${archived ? ' · ARCHÍVUM' : ''}</p><h2>${escapeHtml(slide.title || '')}</h2>${slide.body ? `<p class="wrapped-story-body">${escapeHtml(slide.body)}</p>` : ''}${metricCards ? `<div class="wrapped-stats">${metricCards}</div>` : ''}${monthly}${items}${slide.highlight ? `<p class="wrapped-highlight">${escapeHtml(slide.highlight)}</p>` : ''}</div><div class="wrapped-controls"><button type="button" class="wrapped-prev" ${wrappedSlideIndex === 0 ? 'disabled' : ''}>← Előző</button><span>${wrappedSlideIndex + 1} / ${wrappedSlides.length}</span><button type="button" class="wrapped-next">${wrappedSlideIndex === wrappedSlides.length - 1 ? 'Vége' : wrappedSlideIndex === 0 ? 'Kezdés →' : 'Tovább →'}</button></div><div class="wrapped-actions">${slide.restart ? '<button type="button" class="wrapped-restart">Újrakezdés</button>' : ''}<button type="button" class="wrapped-export">Kép mentése</button><button type="button" class="wrapped-share">Megosztás</button></div></div>`;
     screen.querySelector('.wrapped-close').addEventListener('click', closeYearWrapped);
     screen.querySelector('.wrapped-prev').addEventListener('click', () => { if (wrappedSlideIndex > 0) { wrappedSlideIndex--; render(); } });
     screen.querySelector('.wrapped-next').addEventListener('click', () => { if (wrappedSlideIndex < wrappedSlides.length - 1) { wrappedSlideIndex++; render(); } else closeYearWrapped(); });
     screen.querySelector('.wrapped-export').addEventListener('click', exportWrappedSlide);
     screen.querySelector('.wrapped-share').addEventListener('click', shareWrapped);
+    screen.querySelector('.wrapped-restart')?.addEventListener('click', () => { wrappedSlideIndex = 0; render(); });
   };
   render();
 }
@@ -1665,6 +1670,17 @@ function wrappedSlideCanvas(slideIndex, scale = 2) {
       ctx.fillStyle = '#fffafc'; ctx.font = '400 12px sans-serif';
       ctx.fillText(MONTH_NAMES[index].slice(0, 3), x + step * 0.29, chartBottom + 20);
     });
+  }
+  if (slide.items?.length) {
+    let itemY = Math.max(y + 20, canvas.height * 0.63);
+    ctx.textAlign = 'left';
+    for (const [index, item] of slide.items.slice(0, 5).entries()) {
+      ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.roundRect(canvas.width * 0.11, itemY - 30, canvas.width * 0.78, 64, 12); ctx.fill();
+      ctx.fillStyle = '#ffafcc'; ctx.font = '700 22px sans-serif'; ctx.fillText(item.rank || String(index + 1).padStart(2, '0'), canvas.width * 0.14, itemY + 5);
+      ctx.fillStyle = '#fffafc'; ctx.font = '600 19px sans-serif'; ctx.fillText(String(item.title || item).slice(0, 38), canvas.width * 0.22, itemY + 1, canvas.width * 0.43);
+      if (item.value) { ctx.fillStyle = '#ffafcc'; ctx.font = '400 14px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(String(item.value).slice(0, 30), canvas.width * 0.86, itemY + 1, canvas.width * 0.2); ctx.textAlign = 'left'; }
+      itemY += 76;
+    }
   }
   if (slide.highlight) { ctx.fillStyle = '#fffafc'; ctx.font = '400 24px sans-serif'; ctx.fillText(slide.highlight.slice(0, 80), canvas.width / 2, canvas.height * 0.78, canvas.width * 0.8); }
   ctx.fillStyle = '#ffafcc'; ctx.font = '500 20px sans-serif'; ctx.fillText('READING JOURNAL', canvas.width / 2, canvas.height * 0.91);
