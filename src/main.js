@@ -50,6 +50,7 @@ let wrappedRows = [];
 let wrappedTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 let wrappedSlides = [];
 let wrappedSlideIndex = 0;
+let wrappedThemeYear = null;
 let wrappedTouchStartX = null;
 let wrappedTouchStartY = null;
 let selectedComparisonYears = [];
@@ -1474,18 +1475,12 @@ function renderYearWrappedTabs() {
     archiveTab = document.createElement('button');
     archiveTab.className = 'tab';
     archiveTab.dataset.filter = 'wrapped_archive';
-    archiveTab.textContent = '🗂️ Wrapped archívum';
+    archiveTab.textContent = 'Wrapped archívum';
     tabs.append(archiveTab);
   }
+  archiveTab.textContent = 'Wrapped archívum';
   archiveTab.hidden = false;
-  if (!comparisonTab) {
-    comparisonTab = document.createElement('button');
-    comparisonTab.className = 'tab';
-    comparisonTab.dataset.filter = 'wrapped_compare';
-    comparisonTab.textContent = '↗ Évek összehasonlítása';
-    tabs.append(comparisonTab);
-  }
-  comparisonTab.hidden = false;
+  comparisonTab?.remove();
 }
 
 function wrappedCurrentRows() {
@@ -1507,8 +1502,9 @@ function renderWrappedArchive() {
     ].filter(Boolean).slice(0, 3);
     return `<article class="wrapped-archive-card" style="--wrapped-year-hue:${(year * 37) % 360}"><div class="wrapped-card-cover"><span>${year}</span><i>✦</i><b>READING<br>JOURNAL</b></div><div class="wrapped-card-info"><h3>${year} Wrapped</h3><div class="wrapped-card-metrics">${highlights.map(item => `<span>${escapeHtml(item)}</span>`).join('')}</div><button type="button" class="wrapped-year-button" data-year="${year}">Megnyitás <span>→</span></button></div></article>`;
   }).join('');
-  screen.innerHTML = `<div class="wrapped-archive wrapped-archive-full"><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><p class="wrapped-eyebrow">ÉVRŐL ÉVRE</p><h2>Wrapped archívum</h2><p>A lezárt, eltárolt olvasóéveid.</p>${cards ? `<div class="wrapped-archive-grid">${cards}</div>` : '<div class="wrapped-empty-state"><span>✦</span><h3>Még nincs korábbi Wrapped</h3><p>Az első összefoglalód december 24-én jelenik meg. A lezárt évek később itt maradnak elérhetők.</p></div>'}</div>`;
+  screen.innerHTML = `<div class="wrapped-archive wrapped-archive-full"><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><div class="wrapped-internal-nav"><button type="button" class="active" data-wrapped-mode="wrapped_archive">Éves archívum</button><button type="button" data-wrapped-mode="wrapped_compare">Évek összehasonlítása</button></div><p class="wrapped-eyebrow">ÉVRŐL ÉVRE</p><h2>Wrapped archívum</h2><p>A lezárt, eltárolt olvasóéveid.</p>${cards ? `<div class="wrapped-archive-grid">${cards}</div>` : '<div class="wrapped-empty-state"><span>✦</span><h3>Még nincs korábbi Wrapped</h3><p>Az első összefoglalód december 24-én jelenik meg. A lezárt évek később itt maradnak elérhetők.</p></div>'}</div>`;
   screen.querySelector('.wrapped-close').addEventListener('click', closeYearWrapped);
+  screen.querySelectorAll('[data-wrapped-mode]').forEach(button => button.addEventListener('click', () => openYearWrapped(button.dataset.wrappedMode)));
   screen.querySelectorAll('.wrapped-year-button').forEach(button => button.addEventListener('click', () => {
     const row = wrappedRows.find(item => Number(item.year) === Number(button.dataset.year));
     if (row?.payload) showWrappedSlides(row.payload, row.year, true, wrappedRows.find(item => Number(item.year) === Number(row.year) - 1)?.payload || null, wrappedRows.filter(item => Number(item.year) < Number(row.year)).map(item => item.payload));
@@ -1549,8 +1545,9 @@ function renderWrappedComparison() {
   const topCategories = selectedRows.map(row => ({ year: row.year, categories: row.payload.topCategories || (row.payload.favoriteGenre ? [row.payload.favoriteGenre] : []) }));
   const categoryComparison = topCategories.some(item => item.categories.length) ? `<section class="wrapped-chart-card"><h3>Műfajok az években</h3><p>A könyveidhez rögzített műfajcímkék darabszáma.</p><div class="wrapped-category-years">${topCategories.map(item => `<div><h4>${item.year}</h4>${item.categories.length ? item.categories.slice(0, 4).map(category => `<span>${escapeHtml(category.name)} <b>${wrappedNumber(category.books)}</b></span>`).join('') : '<small>Nincs műfajadat rögzítve.</small>'}</div>`).join('')}</div></section>` : '';
   const barRows = bookRows.length >= 2 ? `<section class="wrapped-chart-card"><h3>Elolvasott könyvek évente</h3><p>Összesített könyvdarabszám az eltárolt években.</p><div class="wrapped-bar-chart">${bookRows.map(row => `<div class="wrapped-bar-column"><strong>${wrappedNumber(row.payload.booksRead)}</strong><span style="height:${Math.max(4, row.payload.booksRead / Math.max(...bookRows.map(item => item.payload.booksRead), 1) * 150)}px;--wrapped-year-hue:${(Number(row.year) * 37) % 360}"></span><small>${row.year}</small></div>`).join('')}</div></section>` : '';
-  screen.innerHTML = `<div class="wrapped-archive wrapped-compare-screen"><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><p class="wrapped-eyebrow">YEAR COMPARISON</p><h2>Az éveid egymás mellett</h2><p>Válassz legalább két eltárolt évet. A hiányzó adatot „—” jelöli, és nem számítjuk nullának.</p>${availableRows.length < 2 ? '<div class="wrapped-empty-state"><span>↗</span><h3>Még nincs két összehasonlítható év</h3><p>Az összehasonlítás akkor jelenik meg, amikor legalább két Wrapped-év rendelkezésre áll.</p></div>' : `<div class="wrapped-year-select">${screenYears}</div><div class="wrapped-compare-grid">${metricRows}</div><div class="wrapped-comparison-highlights">${bookRows.length >= 2 ? `<article><span>Legjobb év · elolvasott könyvek</span><strong>${best.year}</strong><small>${wrappedNumber(best.payload.booksRead)} könyv</small></article><article><span>Legkevesebb · elolvasott könyvek</span><strong>${weakest.year}</strong><small>${wrappedNumber(weakest.payload.booksRead)} könyv</small></article>` : ''}</div>${barRows}${monthChart}${categoryComparison}`}</div>`;
+  screen.innerHTML = `<div class="wrapped-archive wrapped-compare-screen"><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><div class="wrapped-internal-nav"><button type="button" data-wrapped-mode="wrapped_archive">Éves archívum</button><button type="button" class="active" data-wrapped-mode="wrapped_compare">Évek összehasonlítása</button></div><p class="wrapped-eyebrow">YEAR COMPARISON</p><h2>Az éveid egymás mellett</h2><p>Válassz legalább két eltárolt évet. A hiányzó adatot „—” jelöli, és nem számítjuk nullának.</p>${availableRows.length < 2 ? '<div class="wrapped-empty-state"><span>↗</span><h3>Még nincs két összehasonlítható év</h3><p>Az összehasonlítás akkor jelenik meg, amikor legalább két Wrapped-év rendelkezésre áll.</p></div>' : `<div class="wrapped-year-select">${screenYears}</div><div class="wrapped-compare-grid">${metricRows}</div><div class="wrapped-comparison-highlights">${bookRows.length >= 2 ? `<article><span>Legjobb év · elolvasott könyvek</span><strong>${best.year}</strong><small>${wrappedNumber(best.payload.booksRead)} könyv</small></article><article><span>Legkevesebb · elolvasott könyvek</span><strong>${weakest.year}</strong><small>${wrappedNumber(weakest.payload.booksRead)} könyv</small></article>` : ''}</div>${barRows}${monthChart}${categoryComparison}`}</div>`;
   screen.querySelector('.wrapped-close').addEventListener('click', closeYearWrapped);
+  screen.querySelectorAll('[data-wrapped-mode]').forEach(button => button.addEventListener('click', () => openYearWrapped(button.dataset.wrappedMode)));
   screen.querySelectorAll('.wrapped-year-check input').forEach(input => input.addEventListener('change', () => {
     const year = Number(input.value);
     if (input.checked && !selectedComparisonYears.includes(year)) selectedComparisonYears.push(year);
@@ -1617,6 +1614,7 @@ function wrappedNumber(value) {
 function showWrappedSlides(metrics, year, archived = false, previousMetrics = null, historyMetrics = []) {
   const screen = document.getElementById('yearWrappedScreen');
   wrappedSlides = buildWrappedSlides(metrics, previousMetrics, historyMetrics);
+  wrappedThemeYear = Number(year);
   wrappedSlideIndex = 0;
   screen.classList.remove('wrapped-archive-mode');
   const render = () => {
@@ -1627,12 +1625,13 @@ function showWrappedSlides(metrics, year, archived = false, previousMetrics = nu
     const items = slide.items?.length ? `<ol class="wrapped-story-list">${slide.items.map(item => `<li>${item.rank ? `<b class="wrapped-rank">${item.rank}</b>` : '<i class="wrapped-list-mark">✦</i>'}<span>${escapeHtml(item.title || String(item))}</span>${item.value ? `<small>${escapeHtml(item.value)}</small>` : ''}</li>`).join('')}</ol>` : '';
     const personality = slide.type === 'personality' ? '<div class="wrapped-personality-mark" aria-hidden="true">✦</div>' : '';
     const yearMark = slide.type === 'cover' ? `<div class="wrapped-year-mark">${escapeHtml(String(slide.year || year))}</div>` : '';
-    screen.innerHTML = `<div class="wrapped-story" data-slide-type="${slide.type}"><div class="wrapped-progress">${wrappedSlides.map((_, index) => `<span class="${index <= wrappedSlideIndex ? 'done' : ''}"></span>`).join('')}</div><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><div class="wrapped-story-content">${yearMark}${personality}<p class="wrapped-eyebrow">${escapeHtml(slide.eyebrow || String(year))}${archived ? ' · ARCHÍVUM' : ''}</p><h2>${escapeHtml(slide.title || '')}</h2>${slide.body ? `<p class="wrapped-story-body">${escapeHtml(slide.body)}</p>` : ''}${metricCards ? `<div class="wrapped-stats">${metricCards}</div>` : ''}${monthly}${items}${slide.highlight ? `<p class="wrapped-highlight">${escapeHtml(slide.highlight)}</p>` : ''}</div><div class="wrapped-controls"><button type="button" class="wrapped-prev" ${wrappedSlideIndex === 0 ? 'disabled' : ''}>← Előző</button><span>${wrappedSlideIndex + 1} / ${wrappedSlides.length}</span><button type="button" class="wrapped-next">${wrappedSlideIndex === wrappedSlides.length - 1 ? 'Vége' : wrappedSlideIndex === 0 ? 'Kezdés →' : 'Tovább →'}</button></div><div class="wrapped-actions">${slide.restart ? '<button type="button" class="wrapped-restart">Újrakezdés</button>' : ''}<button type="button" class="wrapped-export">Kép mentése</button><button type="button" class="wrapped-share">Megosztás</button></div></div>`;
+    screen.innerHTML = `<div class="wrapped-story" data-wrapped-year="${Number(year)}" data-slide-type="${slide.type}"><div class="wrapped-progress">${wrappedSlides.map((_, index) => `<span class="${index <= wrappedSlideIndex ? 'done' : ''}"></span>`).join('')}</div><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><div class="wrapped-story-content">${yearMark}${personality}<p class="wrapped-eyebrow">${escapeHtml(slide.eyebrow || String(year))}${archived ? ' · ARCHÍVUM' : ''}</p><h2>${escapeHtml(slide.title || '')}</h2>${slide.body ? `<p class="wrapped-story-body">${escapeHtml(slide.body)}</p>` : ''}${metricCards ? `<div class="wrapped-stats">${metricCards}</div>` : ''}${monthly}${items}${slide.highlight ? `<p class="wrapped-highlight">${escapeHtml(slide.highlight)}</p>` : ''}</div><div class="wrapped-controls"><button type="button" class="wrapped-prev" ${wrappedSlideIndex === 0 ? 'disabled' : ''}>← Előző</button><span>${wrappedSlideIndex + 1} / ${wrappedSlides.length}</span><button type="button" class="wrapped-next">${wrappedSlideIndex === wrappedSlides.length - 1 ? 'Vége' : wrappedSlideIndex === 0 ? 'Kezdés →' : 'Tovább →'}</button></div><div class="wrapped-actions">${slide.restart ? '<button type="button" class="wrapped-restart">Újrakezdés</button>' : ''}<button type="button" class="wrapped-nav-link" data-wrapped-mode="wrapped_archive">Archívum</button><button type="button" class="wrapped-nav-link" data-wrapped-mode="wrapped_compare">Évek összehasonlítása</button><button type="button" class="wrapped-export">Kép mentése</button><button type="button" class="wrapped-share">Megosztás</button></div></div>`;
     screen.querySelector('.wrapped-close').addEventListener('click', closeYearWrapped);
     screen.querySelector('.wrapped-prev').addEventListener('click', () => { if (wrappedSlideIndex > 0) { wrappedSlideIndex--; render(); } });
     screen.querySelector('.wrapped-next').addEventListener('click', () => { if (wrappedSlideIndex < wrappedSlides.length - 1) { wrappedSlideIndex++; render(); } else closeYearWrapped(); });
     screen.querySelector('.wrapped-export').addEventListener('click', exportWrappedSlide);
     screen.querySelector('.wrapped-share').addEventListener('click', shareWrapped);
+    screen.querySelectorAll('[data-wrapped-mode]').forEach(button => button.addEventListener('click', () => openYearWrapped(button.dataset.wrappedMode)));
     screen.querySelector('.wrapped-restart')?.addEventListener('click', () => { wrappedSlideIndex = 0; render(); });
   };
   render();
@@ -1644,18 +1643,33 @@ function wrappedSlideCanvas(slideIndex, scale = 2) {
   canvas.width = 1080 * scale / 2;
   canvas.height = 1350 * scale / 2;
   const ctx = canvas.getContext('2d');
+  const is2026 = wrappedThemeYear === 2026;
+  const accent = is2026 ? '#dfabff' : '#ffafcc';
+  const warm = is2026 ? '#e7b779' : '#ff9e00';
   const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-  gradient.addColorStop(0, '#240046'); gradient.addColorStop(0.55, '#03045e'); gradient.addColorStop(1, '#03071e');
+  if (is2026) { gradient.addColorStop(0, '#08030f'); gradient.addColorStop(0.42, '#240744'); gradient.addColorStop(0.72, '#100520'); gradient.addColorStop(1, '#05030a'); }
+  else { gradient.addColorStop(0, '#240046'); gradient.addColorStop(0.55, '#03045e'); gradient.addColorStop(1, '#03071e'); }
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#ffafcc'; ctx.globalAlpha = 0.18;
+  ctx.fillStyle = is2026 ? '#7925bd' : '#ffafcc'; ctx.globalAlpha = 0.18;
   for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc((i * 181 + 70) % canvas.width, (i * 277 + 100) % canvas.height, 40 + (i % 3) * 28, 0, Math.PI * 2); ctx.fill(); }
-  ctx.globalAlpha = 1; ctx.fillStyle = '#ffafcc'; ctx.textAlign = 'center'; ctx.font = '500 28px sans-serif'; ctx.fillText(slide.eyebrow || '', canvas.width / 2, canvas.height * 0.26);
+  if (is2026) {
+    ctx.globalAlpha = 0.34;
+    for (let band = 0; band < 5; band++) {
+      const pathGradient = ctx.createLinearGradient(0, band * 190, canvas.width, (band + 1) * 235);
+      pathGradient.addColorStop(0, warm); pathGradient.addColorStop(0.35, '#7f35dd'); pathGradient.addColorStop(0.68, '#d365da'); pathGradient.addColorStop(1, '#111018');
+      ctx.strokeStyle = pathGradient; ctx.lineWidth = band === 0 ? 5 : 2;
+      ctx.beginPath(); ctx.moveTo(-80, band * 205 + 80); ctx.bezierCurveTo(canvas.width * 0.26, band * 205 + 20, canvas.width * 0.58, band * 205 + 190, canvas.width + 90, band * 205 + 65); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.32;
+    for (let i = 0; i < 180; i++) { const x = (i * 97 + 31) % canvas.width; const y = (i * 173 + 59) % canvas.height; ctx.fillStyle = i % 7 === 0 ? warm : accent; ctx.fillRect(x, y, i % 7 === 0 ? 2 : 1, i % 7 === 0 ? 2 : 1); }
+  }
+  ctx.globalAlpha = 1; ctx.fillStyle = accent; ctx.textAlign = 'center'; ctx.font = '500 28px sans-serif'; ctx.fillText(slide.eyebrow || '', canvas.width / 2, canvas.height * 0.26);
   ctx.fillStyle = '#fffafc'; ctx.font = '700 58px sans-serif';
   const words = String(slide.title || '').split(/\s+/); let line = ''; let y = canvas.height * 0.39;
   for (const word of words) { const next = line ? `${line} ${word}` : word; if (ctx.measureText(next).width > canvas.width * 0.82 && line) { ctx.fillText(line, canvas.width / 2, y); y += 72; line = word; } else line = next; }
   if (line) { ctx.fillText(line, canvas.width / 2, y); y += 90; }
   if (slide.body) { ctx.font = '400 28px sans-serif'; ctx.fillText(slide.body.slice(0, 65), canvas.width / 2, y, canvas.width * 0.8); y += 72; }
-  for (const item of slide.metrics || []) { ctx.fillStyle = '#ffafcc'; ctx.font = '700 46px sans-serif'; ctx.fillText(wrappedNumber(item.value), canvas.width / 2, y); y += 48; ctx.fillStyle = '#fffafc'; ctx.font = '400 23px sans-serif'; ctx.fillText(item.label, canvas.width / 2, y); y += 58; }
+  for (const item of slide.metrics || []) { ctx.fillStyle = accent; ctx.font = '700 46px sans-serif'; ctx.fillText(wrappedNumber(item.value), canvas.width / 2, y); y += 48; ctx.fillStyle = '#fffafc'; ctx.font = '400 23px sans-serif'; ctx.fillText(item.label, canvas.width / 2, y); y += 58; }
   if (slide.monthly) {
     const active = slide.monthly.filter(month => month.books || month.pages || month.minutes);
     const chartTop = Math.min(y + 24, canvas.height * 0.62);
@@ -1665,7 +1679,7 @@ function wrappedSlideCanvas(slideIndex, scale = 2) {
     slide.monthly.forEach((month, index) => {
       const barHeight = Math.max(5, (month.pages / maxPages) * (chartBottom - chartTop - 34));
       const x = canvas.width * 0.11 + index * step;
-      ctx.fillStyle = month.pages ? '#ffafcc' : 'rgba(255,250,252,.2)';
+      ctx.fillStyle = month.pages ? accent : 'rgba(255,250,252,.2)';
       ctx.beginPath(); ctx.roundRect(x, chartBottom - barHeight, step * 0.58, barHeight, 5); ctx.fill();
       ctx.fillStyle = '#fffafc'; ctx.font = '400 12px sans-serif';
       ctx.fillText(MONTH_NAMES[index].slice(0, 3), x + step * 0.29, chartBottom + 20);
@@ -1676,14 +1690,14 @@ function wrappedSlideCanvas(slideIndex, scale = 2) {
     ctx.textAlign = 'left';
     for (const [index, item] of slide.items.slice(0, 5).entries()) {
       ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.roundRect(canvas.width * 0.11, itemY - 30, canvas.width * 0.78, 64, 12); ctx.fill();
-      ctx.fillStyle = '#ffafcc'; ctx.font = '700 22px sans-serif'; ctx.fillText(item.rank || String(index + 1).padStart(2, '0'), canvas.width * 0.14, itemY + 5);
+      ctx.fillStyle = accent; ctx.font = '700 22px sans-serif'; ctx.fillText(item.rank || String(index + 1).padStart(2, '0'), canvas.width * 0.14, itemY + 5);
       ctx.fillStyle = '#fffafc'; ctx.font = '600 19px sans-serif'; ctx.fillText(String(item.title || item).slice(0, 38), canvas.width * 0.22, itemY + 1, canvas.width * 0.43);
-      if (item.value) { ctx.fillStyle = '#ffafcc'; ctx.font = '400 14px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(String(item.value).slice(0, 30), canvas.width * 0.86, itemY + 1, canvas.width * 0.2); ctx.textAlign = 'left'; }
+      if (item.value) { ctx.fillStyle = accent; ctx.font = '400 14px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(String(item.value).slice(0, 30), canvas.width * 0.86, itemY + 1, canvas.width * 0.2); ctx.textAlign = 'left'; }
       itemY += 76;
     }
   }
   if (slide.highlight) { ctx.fillStyle = '#fffafc'; ctx.font = '400 24px sans-serif'; ctx.fillText(slide.highlight.slice(0, 80), canvas.width / 2, canvas.height * 0.78, canvas.width * 0.8); }
-  ctx.fillStyle = '#ffafcc'; ctx.font = '500 20px sans-serif'; ctx.fillText('READING JOURNAL', canvas.width / 2, canvas.height * 0.91);
+  ctx.textAlign = 'center'; ctx.fillStyle = accent; ctx.font = '500 20px sans-serif'; ctx.fillText('READING JOURNAL', canvas.width / 2, canvas.height * 0.91);
   return new Promise(resolve => canvas.toBlob(blob => resolve({ blob, canvas }), 'image/png'));
 }
 
