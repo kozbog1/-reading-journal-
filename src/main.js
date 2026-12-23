@@ -1609,6 +1609,8 @@ function showWrappedSlides(metrics, year, archived = false, previousMetrics = nu
   const screen = document.getElementById('yearWrappedScreen');
   wrappedSlides = buildWrappedSlides(metrics, previousMetrics, historyMetrics);
   wrappedThemeYear = Number(year);
+  const palette = getWrappedYearPalette(year);
+  const paletteStyle = `--wrapped-year-deep:${palette.deep};--wrapped-year-mid:${palette.mid};--wrapped-year-accent:${palette.accent};--wrapped-year-glow:${palette.glow};--wrapped-year-warm:${palette.warm};--wrapped-year-dust:${palette.dust}`;
   wrappedSlideIndex = 0;
   screen.classList.remove('wrapped-archive-mode');
   const render = () => {
@@ -1619,7 +1621,7 @@ function showWrappedSlides(metrics, year, archived = false, previousMetrics = nu
     const items = slide.items?.length ? `<ol class="wrapped-story-list">${slide.items.map(item => `<li>${item.rank ? `<b class="wrapped-rank">${item.rank}</b>` : '<i class="wrapped-list-mark">✦</i>'}<span>${escapeHtml(item.title || String(item))}</span>${item.value ? `<small>${escapeHtml(item.value)}</small>` : ''}</li>`).join('')}</ol>` : '';
     const personality = slide.type === 'personality' ? '<div class="wrapped-personality-mark" aria-hidden="true">✦</div>' : '';
     const yearMark = slide.type === 'cover' ? `<div class="wrapped-year-mark">${escapeHtml(String(slide.year || year))}</div>` : '';
-    screen.innerHTML = `<div class="wrapped-story" data-wrapped-year="${Number(year)}" data-slide-type="${slide.type}"><div class="wrapped-progress">${wrappedSlides.map((_, index) => `<span class="${index <= wrappedSlideIndex ? 'done' : ''}"></span>`).join('')}</div><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><div class="wrapped-story-content">${yearMark}${personality}<p class="wrapped-eyebrow">${escapeHtml(slide.eyebrow || String(year))}${archived ? ' · ARCHÍVUM' : ''}</p><h2>${escapeHtml(slide.title || '')}</h2>${slide.body ? `<p class="wrapped-story-body">${escapeHtml(slide.body)}</p>` : ''}${metricCards ? `<div class="wrapped-stats">${metricCards}</div>` : ''}${monthly}${items}${slide.highlight ? `<p class="wrapped-highlight">${escapeHtml(slide.highlight)}</p>` : ''}</div><div class="wrapped-controls"><button type="button" class="wrapped-prev" ${wrappedSlideIndex === 0 ? 'disabled' : ''}>← Előző</button><span>${wrappedSlideIndex + 1} / ${wrappedSlides.length}</span><button type="button" class="wrapped-next">${wrappedSlideIndex === wrappedSlides.length - 1 ? 'Vége' : wrappedSlideIndex === 0 ? 'Kezdés →' : 'Tovább →'}</button></div><div class="wrapped-actions">${slide.restart ? '<button type="button" class="wrapped-restart">Újrakezdés</button>' : ''}<button type="button" class="wrapped-nav-link" data-wrapped-mode="wrapped_archive">Archívum</button><button type="button" class="wrapped-nav-link" data-wrapped-mode="wrapped_compare">Évek összehasonlítása</button><button type="button" class="wrapped-export">Kép mentése</button><button type="button" class="wrapped-share">Megosztás</button></div></div>`;
+    screen.innerHTML = `<div class="wrapped-story" data-wrapped-year="${Number(year)}" data-slide-type="${slide.type}" style="${paletteStyle}"><div class="wrapped-progress">${wrappedSlides.map((_, index) => `<span class="${index <= wrappedSlideIndex ? 'done' : ''}"></span>`).join('')}</div><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><div class="wrapped-story-content">${yearMark}${personality}<p class="wrapped-eyebrow">${escapeHtml(slide.eyebrow || String(year))}${archived ? ' · ARCHÍVUM' : ''}</p><h2>${escapeHtml(slide.title || '')}</h2>${slide.body ? `<p class="wrapped-story-body">${escapeHtml(slide.body)}</p>` : ''}${metricCards ? `<div class="wrapped-stats">${metricCards}</div>` : ''}${monthly}${items}${slide.highlight ? `<p class="wrapped-highlight">${escapeHtml(slide.highlight)}</p>` : ''}</div><div class="wrapped-controls"><button type="button" class="wrapped-prev" ${wrappedSlideIndex === 0 ? 'disabled' : ''}>← Előző</button><span>${wrappedSlideIndex + 1} / ${wrappedSlides.length}</span><button type="button" class="wrapped-next">${wrappedSlideIndex === wrappedSlides.length - 1 ? 'Vége' : wrappedSlideIndex === 0 ? 'Kezdés →' : 'Tovább →'}</button></div><div class="wrapped-actions">${slide.restart ? '<button type="button" class="wrapped-restart">Újrakezdés</button>' : ''}<button type="button" class="wrapped-nav-link" data-wrapped-mode="wrapped_archive">Archívum</button><button type="button" class="wrapped-nav-link" data-wrapped-mode="wrapped_compare">Évek összehasonlítása</button><button type="button" class="wrapped-export">Kép mentése</button><button type="button" class="wrapped-share">Megosztás</button></div></div>`;
     screen.querySelector('.wrapped-close').addEventListener('click', closeYearWrapped);
     screen.querySelector('.wrapped-prev').addEventListener('click', () => { if (wrappedSlideIndex > 0) { wrappedSlideIndex--; render(); } });
     screen.querySelector('.wrapped-next').addEventListener('click', () => { if (wrappedSlideIndex < wrappedSlides.length - 1) { wrappedSlideIndex++; render(); } else closeYearWrapped(); });
@@ -1631,6 +1633,24 @@ function showWrappedSlides(metrics, year, archived = false, previousMetrics = nu
   render();
 }
 
+const WRAPPED_YEAR_PALETTES = [
+  { deep: '#04171d', mid: '#063b43', accent: '#7df5df', glow: '#13aaab', warm: '#f0a77a', dust: '#d8fff7' },
+  { deep: '#08170f', mid: '#163d2b', accent: '#c4e6a5', glow: '#3e9b69', warm: '#e8c891', dust: '#efffe1' },
+  { deep: '#210713', mid: '#59142b', accent: '#ff9bb5', glow: '#d73568', warm: '#ffc078', dust: '#ffe2e9' },
+  { deep: '#061425', mid: '#0b3761', accent: '#a8d8ff', glow: '#287bd0', warm: '#c7b5ff', dust: '#e1f4ff' },
+  { deep: '#1e1008', mid: '#583017', accent: '#ffc58f', glow: '#dc6a2f', warm: '#f6d677', dust: '#ffead2' },
+  { deep: '#0a1030', mid: '#202b68', accent: '#b7c8ff', glow: '#526fe3', warm: '#e6b9ff', dust: '#e5eaff' },
+  { deep: '#171007', mid: '#493514', accent: '#f6dc91', glow: '#b77b2f', warm: '#efaa86', dust: '#fff1cb' },
+  { deep: '#190b20', mid: '#4b1f54', accent: '#edb4f5', glow: '#a64ab7', warm: '#f2b18c', dust: '#ffe4ff' }
+];
+
+function getWrappedYearPalette(year) {
+  const numericYear = Number(year);
+  if (numericYear === 2026) return { deep: '#08030f', mid: '#240744', accent: '#e0b6ff', glow: '#9b50f0', warm: '#e5b775', dust: '#f2daff' };
+  const index = ((2025 - numericYear) % WRAPPED_YEAR_PALETTES.length + WRAPPED_YEAR_PALETTES.length) % WRAPPED_YEAR_PALETTES.length;
+  return WRAPPED_YEAR_PALETTES[index];
+}
+
 function wrappedSlideCanvas(slideIndex, scale = 2) {
   const slide = wrappedSlides[slideIndex];
   const canvas = document.createElement('canvas');
@@ -1638,24 +1658,35 @@ function wrappedSlideCanvas(slideIndex, scale = 2) {
   canvas.height = 1350 * scale / 2;
   const ctx = canvas.getContext('2d');
   const is2026 = wrappedThemeYear === 2026;
-  const accent = is2026 ? '#dfabff' : '#ffafcc';
-  const warm = is2026 ? '#e7b779' : '#ff9e00';
+  const palette = getWrappedYearPalette(wrappedThemeYear);
+  const accent = palette.accent;
+  const warm = palette.warm;
   const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
   if (is2026) { gradient.addColorStop(0, '#08030f'); gradient.addColorStop(0.42, '#240744'); gradient.addColorStop(0.72, '#100520'); gradient.addColorStop(1, '#05030a'); }
-  else { gradient.addColorStop(0, '#240046'); gradient.addColorStop(0.55, '#03045e'); gradient.addColorStop(1, '#03071e'); }
+  else { gradient.addColorStop(0, palette.deep); gradient.addColorStop(0.55, palette.mid); gradient.addColorStop(1, palette.deep); }
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = is2026 ? '#7925bd' : '#ffafcc'; ctx.globalAlpha = 0.18;
+  ctx.fillStyle = palette.glow; ctx.globalAlpha = 0.18;
   for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc((i * 181 + 70) % canvas.width, (i * 277 + 100) % canvas.height, 40 + (i % 3) * 28, 0, Math.PI * 2); ctx.fill(); }
   if (is2026) {
     ctx.globalAlpha = 0.34;
     for (let band = 0; band < 5; band++) {
       const pathGradient = ctx.createLinearGradient(0, band * 190, canvas.width, (band + 1) * 235);
-      pathGradient.addColorStop(0, warm); pathGradient.addColorStop(0.35, '#7f35dd'); pathGradient.addColorStop(0.68, '#d365da'); pathGradient.addColorStop(1, '#111018');
+      pathGradient.addColorStop(0, warm); pathGradient.addColorStop(0.35, palette.glow); pathGradient.addColorStop(0.68, accent); pathGradient.addColorStop(1, palette.deep);
       ctx.strokeStyle = pathGradient; ctx.lineWidth = band === 0 ? 5 : 2;
       ctx.beginPath(); ctx.moveTo(-80, band * 205 + 80); ctx.bezierCurveTo(canvas.width * 0.26, band * 205 + 20, canvas.width * 0.58, band * 205 + 190, canvas.width + 90, band * 205 + 65); ctx.stroke();
     }
     ctx.globalAlpha = 0.32;
     for (let i = 0; i < 180; i++) { const x = (i * 97 + 31) % canvas.width; const y = (i * 173 + 59) % canvas.height; ctx.fillStyle = i % 7 === 0 ? warm : accent; ctx.fillRect(x, y, i % 7 === 0 ? 2 : 1, i % 7 === 0 ? 2 : 1); }
+  } else {
+    ctx.globalAlpha = 0.3;
+    for (let band = 0; band < 4; band++) {
+      const pathGradient = ctx.createLinearGradient(0, band * 240, canvas.width, (band + 1) * 260);
+      pathGradient.addColorStop(0, palette.warm); pathGradient.addColorStop(0.42, palette.glow); pathGradient.addColorStop(0.72, palette.accent); pathGradient.addColorStop(1, palette.deep);
+      ctx.strokeStyle = pathGradient; ctx.lineWidth = band === 0 ? 4 : 2;
+      ctx.beginPath(); ctx.moveTo(-80, band * 245 + 70); ctx.bezierCurveTo(canvas.width * 0.22, band * 245 + 10, canvas.width * 0.64, band * 245 + 195, canvas.width + 90, band * 245 + 60); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.28;
+    for (let i = 0; i < 160; i++) { const x = (i * 97 + 31) % canvas.width; const y = (i * 173 + 59) % canvas.height; ctx.fillStyle = i % 7 === 0 ? warm : palette.dust; ctx.fillRect(x, y, i % 7 === 0 ? 2 : 1, i % 7 === 0 ? 2 : 1); }
   }
   ctx.globalAlpha = 1; ctx.fillStyle = accent; ctx.textAlign = 'center'; ctx.font = '500 28px sans-serif'; ctx.fillText(slide.eyebrow || '', canvas.width / 2, canvas.height * 0.26);
   ctx.fillStyle = '#fffafc'; ctx.font = '700 58px sans-serif';
