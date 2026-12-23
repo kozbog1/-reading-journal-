@@ -850,6 +850,9 @@ header{border-bottom:1px solid var(--border-color); padding:14px 0 24px; margin-
 .activity-popover{border:1px solid var(--border-color);border-radius:16px;background:var(--surface);box-shadow:0 20px 60px rgba(0,0,0,.22);}
 .activity-popover input,.activity-popover button{border-radius:9px;}
 .year-filter-row{margin-bottom:14px;}
+.wrapped-home-slot{display:flex;justify-content:center;margin:-2px 0 16px;}
+.wrapped-home-slot[hidden]{display:none;}
+.wrapped-home-tab{padding:10px 19px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.1);}
 #yearFilter,#monthFilter,#activityYearFilter,.plan-year-select-wrap select,.genre-filter-wrap select{border:1px solid var(--border-color);border-radius:10px;background:var(--surface-raised);padding:9px 12px;}
 .add-book-toggle,.collapse-toggle,.tab,.challenge-cat-btn{border-radius:999px;transition:transform .16s ease,box-shadow .16s ease,background .16s ease;}
 .add-book-toggle:hover,.collapse-toggle:hover,.tab:hover,.challenge-cat-btn:hover{transform:translateY(-1px);}

@@ -1457,20 +1457,13 @@ document.getElementById('tabs').addEventListener('click', (e) => {
 function renderYearWrappedTabs() {
   const tabs = document.getElementById('tabs');
   if (!tabs) return;
-  let activeTab = tabs.querySelector('[data-filter="wrapped"]');
+  const activeTab = tabs.querySelector('[data-filter="wrapped"]');
+  activeTab?.remove();
+  const homeSlot = document.getElementById('wrappedHomeSlot');
+  const homeButton = document.getElementById('wrappedHomeBtn');
   let archiveTab = tabs.querySelector('[data-filter="wrapped_archive"]');
-  let comparisonTab = tabs.querySelector('[data-filter="wrapped_compare"]');
   const activeYear = getActiveWrappedYear(getLocalIsoDate(new Date(), wrappedTimeZone));
-  if (activeYear != null) {
-    if (!activeTab) {
-      activeTab = document.createElement('button');
-      activeTab.className = 'tab';
-      activeTab.dataset.filter = 'wrapped';
-      activeTab.textContent = '✨ Éves Wrapped';
-      tabs.append(activeTab);
-    }
-    activeTab.hidden = false;
-  } else if (activeTab) activeTab.hidden = true;
+  if (homeSlot && homeButton) homeSlot.hidden = activeYear == null;
   if (!archiveTab) {
     archiveTab = document.createElement('button');
     archiveTab.className = 'tab';
@@ -1480,8 +1473,9 @@ function renderYearWrappedTabs() {
   }
   archiveTab.textContent = 'Wrapped archívum';
   archiveTab.hidden = false;
-  comparisonTab?.remove();
 }
+
+document.getElementById('wrappedHomeBtn')?.addEventListener('click', () => openYearWrapped('wrapped'));
 
 function wrappedCurrentRows() {
   return books.map(book => ({ ...book }));
