@@ -1574,7 +1574,7 @@ function openYearWrapped(mode = 'wrapped') {
   if (mode === 'wrapped_compare') { renderWrappedComparison(); return; }
   const year = getActiveWrappedYear(getLocalIsoDate(new Date(), wrappedTimeZone));
   if (year == null) {
-    screen.innerHTML = '<div class="wrapped-archive"><button class="wrapped-close" type="button">×</button><h2>Az idei Wrapped még nem érhető el</h2><p>Az éves összefoglaló jelenik meg december 24. és január 31. között.</p></div>';
+    screen.innerHTML = '<div class="wrapped-archive"><button class="wrapped-close" type="button">×</button><h2>Az idei Wrapped még nem érhető el</h2><p>Az éves összefoglaló december 31-től január 5-ig tekinthető meg.</p></div>';
     screen.querySelector('.wrapped-close').addEventListener('click', closeYearWrapped);
     return;
   }

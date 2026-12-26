@@ -11,15 +11,15 @@ import {
 } from '../src/yearWrapped.js';
 
 test('Wrapped megjelenési határok helyi dátum alapján', () => {
-  assert.equal(getActiveWrappedYear('2026-12-23'), null);
-  assert.equal(getActiveWrappedYear('2026-12-24'), 2026);
-  assert.equal(getActiveWrappedYear('2027-01-31'), 2026);
-  assert.equal(getActiveWrappedYear('2027-02-01'), null);
+  assert.equal(getActiveWrappedYear('2026-12-30'), null);
+  assert.equal(getActiveWrappedYear('2026-12-31'), 2026);
+  assert.equal(getActiveWrappedYear('2027-01-05'), 2026);
+  assert.equal(getActiveWrappedYear('2027-01-06'), null);
 });
 
 test('a helyi dátumot a megadott időzónából számolja', () => {
-  assert.equal(getLocalIsoDate(new Date('2026-12-24T00:30:00Z'), 'America/Los_Angeles'), '2026-12-23');
-  assert.equal(getLocalIsoDate(new Date('2026-12-24T00:30:00Z'), 'Europe/Budapest'), '2026-12-24');
+  assert.equal(getLocalIsoDate(new Date('2026-12-31T00:30:00Z'), 'America/Los_Angeles'), '2026-12-30');
+  assert.equal(getLocalIsoDate(new Date('2026-12-31T00:30:00Z'), 'Europe/Budapest'), '2026-12-31');
 });
 
 test('az éves statisztika csak az adott évi tényleges adatokat foglalja össze', () => {
