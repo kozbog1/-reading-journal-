@@ -1145,3 +1145,5 @@ header{min-height:176px;padding-top:24px}
 @media(prefers-reduced-motion:reduce){.season-event-hero *{animation:none!important;transition:none!important}}
 
 .summary-card-icon{font-family:system-ui,sans-serif;font-size:19px;line-height:1}
+
+.seasonal-card-heading .summary-card-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box;width:36px;height:36px;min-width:36px;padding:0!important;margin:0;line-height:1!important;text-align:center;align-self:center}
