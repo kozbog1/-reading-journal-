@@ -11,10 +11,11 @@ export function getSeasonEventForDate(isoDate) {
   const year = Number(isoDate.slice(0, 4));
   const easter = getEasterSunday(year);
   const windows = [
-    { season: 'spring', start: shiftDate(easter, -2), end: shiftDate(easter, 7) },
-    { season: 'summer', start: `${year}-06-21`, end: `${year}-07-01` },
-    { season: 'autumn', start: `${year}-09-24`, end: `${year}-10-01` },
-    { season: 'winter', start: `${year}-11-24`, end: `${year}-12-01` }
+    // End dates are exclusive, so the final day lasts until 23:59:59 Budapest time.
+    { season: 'spring', start: shiftDate(easter, -2), end: shiftDate(easter, 1) },
+    { season: 'summer', start: `${year}-06-21`, end: shiftDate(`${year}-06-21`, 30) },
+    { season: 'autumn', start: `${year}-09-24`, end: shiftDate(`${year}-09-24`, 30) },
+    { season: 'winter', start: `${year}-11-24`, end: `${year}-12-27` }
   ];
   const event = windows.find(window => isoDate >= window.start && isoDate < window.end);
   if (!event) return null;
