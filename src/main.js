@@ -8,7 +8,7 @@ import * as challengeService from './services/challengeService.js';
 import * as yearWrappedService from './services/yearWrappedService.js';
 import { buildYearWrappedMetrics, buildWrappedSlides, compareWrappedMetric, getActiveWrappedYear, getLocalIsoDate, getWrappedArchiveYears, hasWrappedMetric } from './yearWrapped.js';
 import { getBudapestIsoDate, getNextSeasonChangeDate, getSeasonForDate, resolveSeason, SEASONS, SEASONAL_CHALLENGES } from './seasonal.js';
-import { DEFAULT_EVENT_PREFERENCES, EVENT_CATEGORIES, getEasterSunday, getEventsForDate, getEventsForMonth } from './seasonalEvents.js';
+import { DEFAULT_EVENT_PREFERENCES, EVENT_CATEGORIES, getEventsForDate, getEventsForMonth } from './seasonalEvents.js';
 
 const SEASON_OVERRIDE_STORAGE_KEY = 'reading-journal-season-override-v1';
 const EVENT_PREFERENCES_STORAGE_KEY = 'reading-journal-event-preferences-v1';
@@ -538,25 +538,32 @@ function renderSeasonalDecoration() {
   const container = document.getElementById('seasonalDecoration');
   if (!container) return;
   const date = getBudapestIsoDate();
-  const monthDay = date.slice(5);
   const events = getEventsForDate(date, eventPreferences);
-  const eventTitles = events.map(event => event.title);
-  let decoration = '';
-  if (eventTitles.some(title => title.includes('Karácsony')) || ['12-24', '12-25', '12-26'].includes(monthDay) && eventPreferences.holidays !== false) {
-    decoration = `<div class="holiday-garland" aria-label="Karácsonyi fényfüzér">${Array.from({ length: 11 }, (_, i) => `<i style="--bulb:${i % 4}"></i>`).join('')}</div>`;
-  } else if (['12-31', '01-01'].includes(monthDay) && eventPreferences.holidays !== false) {
-    decoration = `<div class="holiday-new-year"><span>✦</span><b>${monthDay === '12-31' ? 'BUÉK!' : 'Boldog új évet!'}</b><span>✦</span><i>🎉</i></div>`;
-  } else if (monthDay === getEasterSunday(Number(date.slice(0, 4))).slice(5) && eventPreferences.holidays !== false || eventTitles.some(title => title.includes('Húsvét') || title.includes('Nagypéntek'))) {
-    decoration = '<div class="holiday-easter"><span>🌷</span><span class="holiday-bunny">🐇</span><span>🥚</span></div>';
-  } else if (eventTitles.includes('Valentin-nap')) {
-    decoration = '<div class="holiday-hearts"><span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span></div>';
-  } else if (eventTitles.includes('Halloween')) {
-    decoration = '<div class="holiday-halloween"><span>🦇</span><span>🎃</span><span>🦇</span></div>';
-  } else if (eventTitles.includes('Anyák napja')) {
-    decoration = '<div class="holiday-flowers"><span>🌼</span><span>🌷</span><span>🌼</span></div>';
-  }
-  container.innerHTML = decoration;
-  container.hidden = !decoration;
+  const event = events[0];
+  if (!event) { container.innerHTML = ''; container.hidden = true; return; }
+  const title = event.title;
+  const designs = [
+    { match: /Szenteste/i, kind: 'ornaments', art: '<i>●</i><i>✦</i><i>●</i><i>✦</i>', label: 'ÜNNEPI FÉNYEK' },
+    { match: /^Karácsony$/i, kind: 'tree', art: '<i>✦</i><b>🎄</b><i>✧</i>', label: 'KARÁCSONY' },
+    { match: /Karácsony másnapja/i, kind: 'bells', art: '<i>🔔</i><i>✨</i><i>🔔</i>', label: 'ÜNNEPI CSILLOGÁS' },
+    { match: /Szilveszter|Újév/i, kind: 'new-year', art: '<i>✦</i><i>🎉</i><i>✧</i><i>🥂</i>', label: 'ÚJ ÉV, ÚJ TÖRTÉNETEK' },
+    { match: /Húsvét|Nagypéntek/i, kind: 'easter', art: '<i>🌷</i><b>🐇</b><i>🥚</i>', label: 'TAVASZI ÜNNEP' },
+    { match: /Valentin/i, kind: 'hearts', art: '<i>♡</i><b>♥</b><i>♡</i>', label: 'SZÍVBŐL OLVASVA' },
+    { match: /Halloween/i, kind: 'halloween', art: '<i>🦇</i><b>🎃</b><i>🦇</i>', label: 'BORZONGATÓ OLVASMÁNYOK' },
+    { match: /Anyák napja/i, kind: 'flowers', art: '<i>🌼</i><b>🌷</b><i>🌼</i>', label: 'VIRÁGOS ÜNNEP' },
+    { match: /költészet/i, kind: 'poetry', art: '<i>✒</i><b>❝</b><i>✧</i>', label: 'A SZAVAK ÜNNEPE' },
+    { match: /gyermekkönyvek/i, kind: 'children-books', art: '<i>✦</i><b>📖</b><i>✧</i>', label: 'MESE ÉS KÉPZELET' },
+    { match: /Föld napja/i, kind: 'earth', art: '<i>🌱</i><b>🌍</b><i>🍃</i>', label: 'VIGYÁZZUNK A FÖLDRE' },
+    { match: /könyv és a szerzői jog/i, kind: 'books', art: '<i>✦</i><b>📚</b><i>✧</i>', label: 'A KÖNYVEK NAPJA' },
+    { match: /írástudás/i, kind: 'literacy', art: '<i>A</i><b>✎</b><i>á</i>', label: 'A TÖRTÉNETEKHEZ VEZETŐ ÚT' },
+    { match: /állatok világnapja/i, kind: 'animals', art: '<i>🐾</i><b>🐈</b><i>🐾</i>', label: 'ÁLLATBARÁT TÖRTÉNETEK' },
+    { match: /magyar nyelv/i, kind: 'language', art: '<i>ő</i><b>ű</b><i>á</i>', label: 'A MAGYAR SZAVAK ÜNNEPE' },
+    { match: /Nemzeti ünnep|Szent István/i, kind: 'national', art: '<i>✦</i><b>🇭🇺</b><i>✦</i>', label: 'MAGYAR ÜNNEP' }
+  ];
+  const design = designs.find(item => item.match.test(title)) || { kind: 'celebration', art: '<i>✧</i><b>✦</b><i>✧</i>', label: 'MAI ÜNNEP · VILÁGNAP' };
+  container.dataset.decoration = design.kind;
+  container.innerHTML = `<div class="holiday-feature-art" aria-hidden="true">${design.art}</div><div class="holiday-feature-copy"><span>${design.label}</span><strong>${escapeHtml(title)}</strong><small>${escapeHtml(event.description)}</small></div><span class="holiday-feature-spark" aria-hidden="true">✦</span>`;
+  container.hidden = false;
 }
 
 function renderSeasonalDashboard() {

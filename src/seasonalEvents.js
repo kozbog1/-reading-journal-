@@ -39,8 +39,10 @@ export function getEventsForYear(year) {
     fixedEvent(`${year}-08-20`, 'holidays', 'Szent István napja', 'Magyarország államalapításának ünnepe.'),
     fixedEvent(`${year}-10-23`, 'holidays', 'Nemzeti ünnep', 'Az 1956-os forradalom és szabadságharc emléknapja.'),
     fixedEvent(`${year}-11-01`, 'holidays', 'Mindenszentek', 'Emlékezés és csendes őszi nap.'),
+    fixedEvent(`${year}-12-24`, 'holidays', 'Szenteste', 'Meghitt készülődés, fények és ünnepi történetek.'),
     fixedEvent(`${year}-12-25`, 'holidays', 'Karácsony', 'Meghitt ünnep, pihenés és egy jó könyv.'),
     fixedEvent(`${year}-12-26`, 'holidays', 'Karácsony másnapja', 'Ünnepi együttlét és nyugodt olvasóidő.'),
+    fixedEvent(`${year}-12-31`, 'special', 'Szilveszter', 'Búcsúztasd az évet egy csillogó, ünnepi pillanattal.'),
     fixedEvent(`${year}-03-21`, 'worldDays', 'A költészet világnapja', 'Ünnepeld a verseket egy kedvenc soroddal.'),
     fixedEvent(`${year}-04-02`, 'worldDays', 'A gyermekkönyvek nemzetközi napja', 'Fedezz fel újra egy történetet gyerekkorodból.'),
     fixedEvent(`${year}-04-22`, 'worldDays', 'A Föld napja', 'Olvass ma a természetről, vagy tölts egy kis időt a szabadban.'),
@@ -54,6 +56,7 @@ export function getEventsForYear(year) {
   const easter = getEasterSunday(year);
   const easterDate = new Date(`${easter}T00:00:00Z`);
   const holidays = [
+    fixedEvent(easter, 'holidays', 'Húsvétvasárnap', 'Tavaszi ünnep nyuszikkal, virágokkal és színes történetekkel.'),
     fixedEvent(addDays(easterDate, -2), 'holidays', 'Nagypéntek', 'Húsvét előtti munkaszüneti nap.'),
     fixedEvent(addDays(easterDate, 1), 'holidays', 'Húsvéthétfő', 'A húsvéti ünnepkör munkaszüneti napja.'),
     fixedEvent(addDays(easterDate, 50), 'holidays', 'Pünkösdhétfő', 'Pünkösd hétfői munkaszüneti napja.')
