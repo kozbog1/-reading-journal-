@@ -20,3 +20,10 @@ export function getChristmasHeader(budapestIsoDate) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(budapestIsoDate || ''))
     ? CHRISTMAS_HEADERS[budapestIsoDate.slice(5)] || null : null;
 }
+
+export const WINTER_HEADER = {
+  id: 'winter-snowflakes',
+  image: '/winter-snowflakes.webp',
+  greeting: 'TÉL · HÓPELYHEK VARÁZSA',
+  phrase: 'Odakint hull a hó, idebent új történetek várnak.'
+};

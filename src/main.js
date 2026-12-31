@@ -9,7 +9,7 @@ import * as yearWrappedService from './services/yearWrappedService.js';
 import { buildYearWrappedMetrics, buildWrappedSlides, compareWrappedMetric, getActiveWrappedYear, getLocalIsoDate, getWrappedArchiveYears, hasWrappedMetric } from './yearWrapped.js';
 import { getBudapestIsoDate, getNewYearHeader, getNextSeasonChangeDate, getSeasonForDate, resolveSeason, SEASONS, SEASONAL_CHALLENGES } from './seasonal.js';
 import { DEFAULT_EVENT_PREFERENCES, EVENT_CATEGORIES, getEventsForDate, getEventsForMonth } from './seasonalEvents.js';
-import { getChristmasHeader } from './holidayHeaders.js';
+import { getChristmasHeader, WINTER_HEADER } from './holidayHeaders.js';
 
 const SEASON_OVERRIDE_STORAGE_KEY = 'reading-journal-season-override-v1';
 const EVENT_PREFERENCES_STORAGE_KEY = 'reading-journal-event-preferences-v1';
@@ -522,8 +522,10 @@ function renderSeasonalHero() {
   const season = SEASONS[currentTheme] || SEASONS.winter;
   const newYear = getNewYearHeader(getBudapestIsoDate());
   const christmas = getChristmasHeader(getBudapestIsoDate());
+  const winter = season.id === 'winter' && !christmas && !newYear ? WINTER_HEADER : null;
   hero.classList.toggle('new-year-hero', Boolean(newYear));
   hero.classList.toggle('christmas-hero', Boolean(christmas));
+  hero.classList.toggle('winter-hero', Boolean(winter));
   if (christmas) {
     hero.dataset.holiday = christmas.id;
     hero.dataset.holidayTone = christmas.tone;
@@ -532,9 +534,9 @@ function renderSeasonalHero() {
     delete hero.dataset.holidayTone;
   }
   hero.dataset.season = season.id;
-  document.getElementById('seasonalEyebrow').textContent = christmas ? christmas.greeting : newYear ? newYear.greeting : `${season.seasonName} · ${season.name}`;
+  document.getElementById('seasonalEyebrow').textContent = christmas ? christmas.greeting : newYear ? newYear.greeting : winter ? winter.greeting : `${season.seasonName} · ${season.name}`;
   document.getElementById('seasonalGreeting').textContent = 'Reading Journal';
-  document.getElementById('seasonalPhrase').textContent = christmas ? christmas.phrase : newYear ? newYear.phrase : season.phrase;
+  document.getElementById('seasonalPhrase').textContent = christmas ? christmas.phrase : newYear ? newYear.phrase : winter ? winter.phrase : season.phrase;
   document.getElementById('seasonalPhrase').hidden = Boolean(newYear);
   document.getElementById('seasonalStatus').textContent = readSeasonOverride() ? 'Ideiglenes témaválasztás' : 'Az évszakhoz igazítva';
   const art = document.getElementById('seasonalHeroArt');
