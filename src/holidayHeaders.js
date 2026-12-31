@@ -27,3 +27,18 @@ export const WINTER_HEADER = {
   greeting: 'TÉL · HÓPELYHEK VARÁZSA',
   phrase: 'Odakint hull a hó, idebent új történetek várnak.'
 };
+
+export const SUMMER_HEADER = {
+  id: 'summer-seaside',
+  image: '/summer-seaside.webp'
+};
+
+export const SPRING_HEADER = {
+  id: 'spring-meadow',
+  image: '/spring-meadow.webp'
+};
+
+export const AUTUMN_HEADER = {
+  id: 'autumn-sunflowers',
+  image: '/autumn-sunflowers.webp'
+};

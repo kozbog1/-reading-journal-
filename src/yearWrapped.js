@@ -192,14 +192,14 @@ export function buildWrappedSlides(metrics, previousMetrics = null, historyMetri
   const slides = [{
     type: 'cover',
     eyebrow: `${metrics.year} ÉVES ÖSSZEFOGLALÓ`,
-    title: 'Az éved története',
+    title: 'Éves összefoglaló',
     year: metrics.year,
     body: metrics.booksRead > 0 ? `${metrics.booksRead} könyvvel és ${metrics.readingDays ?? 0} olvasós nappal telt.`
       : metrics.coverage?.readingLog ? `${metrics.readingDays} aktív napot rögzítettél az olvasáskövetőben.` : 'Az idei olvasási adataid összefoglalója.',
-    highlight: 'Készen állsz visszanézni, mit olvastál?'
+    highlight: ''
   }];
   slides.push({
-    type: 'numbers', eyebrow: 'AZ ÉVED SZÁMOKBAN', title: 'Minden oldal egy történet',
+    type: 'numbers', eyebrow: 'AZ ÉVED SZÁMOKBAN', title: 'Éves statisztikák',
     metrics: [
       ...(metrics.booksRead ? [{ label: 'Elolvasott könyv', value: metrics.booksRead }] : []),
       ...(metrics.bookPages ? [{ label: 'Könyvek oldalai', value: metrics.bookPages }] : []),
@@ -256,7 +256,7 @@ export function buildWrappedSlides(metrics, previousMetrics = null, historyMetri
     ...(metrics.favoriteGenre ? [{ title: metrics.favoriteGenre.name, value: `${metrics.favoriteGenre.books} könyv · legtöbbször olvasott műfaj` }] : []),
     ...((metrics.completedBooks || []).slice(-3).reverse().map(book => ({ title: book.title, author: book.author, isBook: true, value: `${book.date || ''}${book.author ? ` · ${book.author}` : ''}` })))
   ].slice(0, 5);
-  slides.push({ type: 'highlights', eyebrow: 'AZ ÉVED KIEMELKEDŐ PILLANATAI', title: 'Ami veled marad', items: highlights, body: highlights.length ? 'Könyvek és konkrét naplóbejegyzések az adott évből.' : 'Ehhez az évhez még nem tartozik külön dátummal ellátott kiemelés.' });
+  slides.push({ type: 'highlights', eyebrow: 'AZ ÉVED KIEMELKEDŐ PILLANATAI', title: 'Éves kiemelések', items: highlights, body: highlights.length ? 'Könyvek és konkrét naplóbejegyzések az adott évből.' : 'Ehhez az évhez még nem tartozik külön dátummal ellátott kiemelés.' });
   slides.push({
     type: 'sentence', eyebrow: 'EGY MONDATBAN', title: metrics.booksRead
       ? `${metrics.year} az év volt, amikor ${metrics.booksRead} könyv története ért véget nálad.`
@@ -264,18 +264,18 @@ export function buildWrappedSlides(metrics, previousMetrics = null, historyMetri
     body: [metrics.bookPages ? `${metrics.bookPages.toLocaleString('hu-HU')} könyvoldal` : null, metrics.loggedPages ? `${metrics.loggedPages.toLocaleString('hu-HU')} naplózott oldal` : null, metrics.challengesCompleted ? `${metrics.challengesCompleted} teljesített kihívás` : null].filter(Boolean).join(' · ') || 'Az összefoglaló az évhez ténylegesen rögzített adatokból készült.'
   });
   slides.push({
-    type: 'closing', eyebrow: `${metrics.year}`, title: 'Köszönöm, hogy olvastál.',
-    body: `Az év legfontosabb száma: ${metrics.booksRead ? `${metrics.booksRead} könyv` : `${metrics.readingDays} aktív nap`}. Jövőre új történetek várnak.`,
+    type: 'closing', eyebrow: `${metrics.year}`, title: 'Éves összesítés',
+    body: `Az év legfontosabb száma: ${metrics.booksRead ? `${metrics.booksRead} könyv` : `${metrics.readingDays} aktív nap`}.`,
     restart: true
   });
-  if (metrics.longestStreak >= 3) slides.splice(5, 0, { type: 'extra-streak', eyebrow: 'EXTRA · STREAK MASTER', title: `${metrics.longestStreak} napos olvasási sorozat`, body: 'Az aktív napjaidból számolt leghosszabb, egymást követő időszakod.', metrics: [{ label: 'Leghosszabb sorozat', value: `${metrics.longestStreak} nap` }] });
-  if (gap >= 3 && activeMonths.length >= 2) slides.splice(6, 0, { type: 'extra-comeback', eyebrow: 'EXTRA · VISSZATÉRÉS', title: 'Újra felvetted a fonalat', body: `Az aktivitásod legalább ${gap} hónapos kihagyás után egy későbbi hónapban ismét megjelent.` });
+  if (metrics.longestStreak >= 3) slides.splice(5, 0, { type: 'extra-streak', eyebrow: 'OLVASÁSI SOROZAT', title: `${metrics.longestStreak} napos olvasási sorozat`, body: 'Az aktív napjaidból számolt leghosszabb, egymást követő időszakod.', metrics: [{ label: 'Leghosszabb sorozat', value: `${metrics.longestStreak} nap` }] });
+  if (gap >= 3 && activeMonths.length >= 2) slides.splice(6, 0, { type: 'extra-comeback', eyebrow: 'OLVASÁSI AKTIVITÁS', title: 'Olvasás újrakezdése', body: `Az aktivitásod legalább ${gap} hónapos kihagyás után egy későbbi hónapban ismét megjelent.` });
   if (genreTop.length >= 2) {
     const rare = genreTop.filter(item => item.books === 1);
-    if (rare.length) slides.splice(7, 0, { type: 'extra-gem', eyebrow: 'EXTRA · HIDDEN GEM', title: 'Egy különleges műfaj is felbukkant', body: `${rare[0].name} egyszer szerepelt az idei befejezett könyveid műfajai között.` });
+    if (rare.length) slides.splice(7, 0, { type: 'extra-gem', eyebrow: 'MŰFAJOK', title: 'Egyszer olvasott műfaj', body: `${rare[0].name} egyszer szerepelt az idei befejezett könyveid műfajai között.` });
   }
   if (metrics.eveningDays >= 3 && metrics.eveningDays / Math.max(metrics.readingDays, 1) >= 0.5) {
-    slides.splice(8, 0, { type: 'extra-night-owl', eyebrow: 'EXTRA · THE NIGHT OWL', title: 'Az esték is a történeted részei voltak', body: `${metrics.eveningDays} olvasónapot jelöltél esti olvasásként.` });
+    slides.splice(8, 0, { type: 'extra-night-owl', eyebrow: 'ESTI OLVASÁS', title: 'Esti olvasás', body: `${metrics.eveningDays} olvasónapot jelöltél esti olvasásként.` });
   }
   if (previousMetrics || historyMetrics.length) {
     const historical = historyMetrics.length ? historyMetrics : previousMetrics ? [previousMetrics] : [];

@@ -1094,3 +1094,54 @@ header{min-height:176px;padding-top:24px}
 .season-event-complete{display:flex;align-items:center;gap:7px;font-size:12px;padding:2px 8px;cursor:pointer}
 .season-event-complete input{accent-color:var(--season-primary)}
 @media(prefers-reduced-motion:reduce){.season-event-layer.is-reveal{transition:none!important}}
+
+/* Summer header and functional-only header labels. */
+.seasonal-hero.summer-hero{display:flex;flex-direction:column;justify-content:center;align-items:stretch;min-height:clamp(290px,32vw,440px);overflow:hidden;isolation:isolate;border-color:rgba(255,252,245,.7);background:#b3d8d6 linear-gradient(90deg,rgba(179,216,214,.65),rgba(179,216,214,.18) 48%,transparent 75%),url('/summer-seaside.webp') center center/cover no-repeat;color:#234952}
+.summer-hero .seasonal-hero-art,.summer-hero .seasonal-spark,.summer-hero:after{display:none}
+.summer-hero .seasonal-hero-topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 20px}
+.summer-hero .seasonal-hero-topline h1,.summer-hero .seasonal-eyebrow,.summer-hero .date-today,.summer-hero .seasonal-status{color:#234952;text-shadow:none}
+.summer-hero .seasonal-hero-topline h1{text-align:left}
+.summer-hero .seasonal-eyebrow{font:600 clamp(14px,2vw,21px)/1.2 'JetBrains Mono',monospace;letter-spacing:.1em;margin:0}
+.summer-hero .date-today{background:rgba(255,252,245,.8);border:1px solid rgba(35,73,82,.2);border-radius:999px;padding:7px 12px}
+.seasonal-hero [hidden]{display:none!important}
+.seasonal-decoration[data-decoration="name"]{display:block;position:relative;padding:0;background:none;border:0;box-shadow:none}
+.holiday-name{font:600 14px/1.3 'JetBrains Mono',monospace}
+@media(max-width:700px){.seasonal-hero.summer-hero{min-height:320px;background-position:60% center;background-image:linear-gradient(90deg,rgba(179,216,214,.8),rgba(179,216,214,.25) 75%),url('/summer-seaside.webp')}.summer-hero .seasonal-hero-topline h1{font-size:clamp(28px,7vw,42px)}}
+@media(prefers-reduced-motion:reduce){.summer-hero *{animation:none!important;transition:none!important}}
+
+/* Spring meadow header */
+.seasonal-hero.spring-hero{display:flex;flex-direction:column;justify-content:center;align-items:stretch;min-height:clamp(290px,32vw,440px);overflow:hidden;isolation:isolate;border-color:rgba(255,249,229,.7);background:#729b35 linear-gradient(90deg,rgba(38,63,26,.42),rgba(54,85,34,.12) 48%,transparent 75%),url('/spring-meadow.webp') center center/cover no-repeat;color:#fff9e5}
+.spring-hero .seasonal-hero-art,.spring-hero .seasonal-spark,.spring-hero:after{display:none}
+.spring-hero .seasonal-hero-topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 20px}
+.spring-hero .seasonal-hero-topline h1,.spring-hero .seasonal-eyebrow,.spring-hero .seasonal-status,.spring-hero .date-today{color:#fff9e5;text-shadow:0 1px 5px rgba(32,52,22,.55)}
+.spring-hero .seasonal-hero-topline h1{text-align:left}
+.spring-hero .seasonal-eyebrow{font:600 clamp(14px,2vw,21px)/1.2 'JetBrains Mono',monospace;letter-spacing:.1em;margin:0}
+.spring-hero .date-today,.spring-hero .seasonal-status{background:rgba(38,63,26,.54);border:1px solid rgba(255,249,229,.35);border-radius:999px;padding:7px 12px}
+@media(max-width:700px){.seasonal-hero.spring-hero{min-height:320px;background-position:72% center;background-image:linear-gradient(90deg,rgba(38,63,26,.66),rgba(54,85,34,.18) 68%,transparent),url('/spring-meadow.webp')}.spring-hero .seasonal-hero-topline h1{font-size:clamp(28px,7vw,42px)}}
+@media(prefers-reduced-motion:reduce){.spring-hero *{animation:none!important;transition:none!important}}
+
+/* Autumn sunflower header */
+.seasonal-hero.autumn-hero{display:flex;flex-direction:column;justify-content:center;align-items:stretch;min-height:clamp(290px,32vw,440px);overflow:hidden;isolation:isolate;border-color:rgba(255,244,218,.7);background:#d96a35 linear-gradient(90deg,rgba(79,35,27,.56),rgba(112,53,31,.18) 48%,transparent 75%),url('/autumn-sunflowers.webp') center center/cover no-repeat;color:#fff4da}
+.autumn-hero .seasonal-hero-art,.autumn-hero .seasonal-spark,.autumn-hero:after{display:none}
+.autumn-hero .seasonal-hero-topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 20px}
+.autumn-hero .seasonal-hero-topline h1,.autumn-hero .seasonal-eyebrow,.autumn-hero .seasonal-status,.autumn-hero .date-today{color:#fff4da;text-shadow:0 1px 5px rgba(65,30,22,.55)}
+.autumn-hero .seasonal-hero-topline h1{text-align:left}
+.autumn-hero .seasonal-eyebrow{font:600 clamp(14px,2vw,21px)/1.2 'JetBrains Mono',monospace;letter-spacing:.1em;margin:0}
+.autumn-hero .date-today,.autumn-hero .seasonal-status{background:rgba(79,35,27,.55);border:1px solid rgba(255,244,218,.35);border-radius:999px;padding:7px 12px}
+@media(max-width:700px){.seasonal-hero.autumn-hero{min-height:320px;background-position:72% center;background-image:linear-gradient(90deg,rgba(79,35,27,.68),rgba(112,53,31,.2) 68%,transparent),url('/autumn-sunflowers.webp')}.autumn-hero .seasonal-hero-topline h1{font-size:clamp(28px,7vw,42px)}}
+@media(prefers-reduced-motion:reduce){.autumn-hero *{animation:none!important;transition:none!important}}
+
+/* Scheduled seasonal event headers */
+.seasonal-hero.season-event-hero{display:flex;flex-direction:column;justify-content:center;align-items:stretch;min-height:clamp(290px,32vw,440px);overflow:hidden;isolation:isolate;color:#fff8f2;background-size:cover;background-position:center;background-repeat:no-repeat}
+.seasonal-hero.season-event-hero[data-event-season="spring"]{background-image:linear-gradient(90deg,rgba(49,34,76,.6),transparent 75%),url('/season-events/spring-base.webp')}
+.seasonal-hero.season-event-hero[data-event-season="summer"]{background-image:linear-gradient(90deg,rgba(29,65,66,.6),transparent 75%),url('/season-events/summer-base.webp')}
+.seasonal-hero.season-event-hero[data-event-season="autumn"]{background-image:linear-gradient(90deg,rgba(79,35,27,.65),transparent 75%),url('/season-events/autumn-base.webp')}
+.seasonal-hero.season-event-hero[data-event-season="winter"]{background-image:linear-gradient(90deg,rgba(31,63,101,.65),transparent 75%),url('/season-events/winter-base.webp')}
+.season-event-hero .seasonal-hero-art,.season-event-hero .seasonal-spark,.season-event-hero:after{display:none}
+.season-event-hero .seasonal-hero-topline h1,.season-event-hero .seasonal-eyebrow,.season-event-hero .date-today,.season-event-hero .seasonal-status{color:#fff8f2;text-shadow:0 1px 5px rgba(30,25,40,.6)}
+.season-event-hero .seasonal-hero-topline{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.season-event-hero .seasonal-hero-topline h1{text-align:left}
+@media(max-width:700px){.seasonal-hero.season-event-hero{min-height:320px}}
+@media(prefers-reduced-motion:reduce){.season-event-hero *{animation:none!important;transition:none!important}}
+
+.summary-card-icon{font-family:system-ui,sans-serif;font-size:19px;line-height:1}

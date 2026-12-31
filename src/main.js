@@ -9,8 +9,9 @@ import * as yearWrappedService from './services/yearWrappedService.js';
 import { buildYearWrappedMetrics, buildWrappedSlides, compareWrappedMetric, getActiveWrappedYear, getLocalIsoDate, getWrappedArchiveYears, hasWrappedMetric } from './yearWrapped.js';
 import { getBudapestIsoDate, getNewYearHeader, getNextSeasonChangeDate, getSeasonForDate, resolveSeason, SEASONS, SEASONAL_CHALLENGES } from './seasonal.js';
 import { DEFAULT_EVENT_PREFERENCES, EVENT_CATEGORIES, getEventsForDate, getEventsForMonth } from './seasonalEvents.js';
-import { getChristmasHeader, WINTER_HEADER } from './holidayHeaders.js';
+import { getChristmasHeader, WINTER_HEADER, SUMMER_HEADER, SPRING_HEADER, AUTUMN_HEADER } from './holidayHeaders.js';
 import { getSeasonEventArt } from './seasonEventArt.js';
+import { getSeasonEventForDate, getSeasonEventPreview } from './seasonEventSchedule.js';
 
 const SEASON_OVERRIDE_STORAGE_KEY = 'reading-journal-season-override-v1';
 const EVENT_PREFERENCES_STORAGE_KEY = 'reading-journal-event-preferences-v1';
@@ -527,12 +528,25 @@ function renderSeasonalHero() {
   const hero = document.getElementById('seasonalHero');
   if (!hero) return;
   const season = SEASONS[currentTheme] || SEASONS.winter;
-  const newYear = getNewYearHeader(getBudapestIsoDate());
-  const christmas = getChristmasHeader(getBudapestIsoDate());
-  const winter = season.id === 'winter' && !christmas && !newYear ? WINTER_HEADER : null;
+  const today = getBudapestIsoDate();
+  const newYear = getNewYearHeader(today);
+  const christmas = getChristmasHeader(today);
+  const scheduledEvent = getSeasonEventForDate(today);
+  const winterEvent = scheduledEvent?.season === 'winter' && !readSeasonOverride();
+  const activeEvent = !readSeasonOverride() ? scheduledEvent : null;
+  const winter = (season.id === 'winter' || winterEvent) && !christmas && !newYear ? WINTER_HEADER : null;
+  const summer = season.id === 'summer' && !christmas && !newYear ? SUMMER_HEADER : null;
+  const spring = season.id === 'spring' && !christmas && !newYear ? SPRING_HEADER : null;
+  const autumn = season.id === 'autumn' && !christmas && !newYear && !winterEvent ? AUTUMN_HEADER : null;
   hero.classList.toggle('new-year-hero', Boolean(newYear));
   hero.classList.toggle('christmas-hero', Boolean(christmas));
   hero.classList.toggle('winter-hero', Boolean(winter));
+  hero.classList.toggle('summer-hero', Boolean(summer));
+  hero.classList.toggle('spring-hero', Boolean(spring));
+  hero.classList.toggle('autumn-hero', Boolean(autumn));
+  hero.classList.toggle('season-event-hero', Boolean(activeEvent) && !christmas && !newYear);
+  if (activeEvent && !christmas && !newYear) hero.dataset.eventSeason = activeEvent.season;
+  else delete hero.dataset.eventSeason;
   if (christmas) {
     hero.dataset.holiday = christmas.id;
     hero.dataset.holidayTone = christmas.tone;
@@ -541,11 +555,12 @@ function renderSeasonalHero() {
     delete hero.dataset.holidayTone;
   }
   hero.dataset.season = season.id;
-  document.getElementById('seasonalEyebrow').textContent = christmas ? christmas.greeting : newYear ? newYear.greeting : winter ? winter.greeting : `${season.seasonName} · ${season.name}`;
+  document.getElementById('seasonalEyebrow').textContent = activeEvent ? getSeasonEventArt(activeEvent.season, 0).name : season.seasonName;
   document.getElementById('seasonalGreeting').textContent = 'Reading Journal';
-  document.getElementById('seasonalPhrase').textContent = christmas ? christmas.phrase : newYear ? newYear.phrase : winter ? winter.phrase : season.phrase;
-  document.getElementById('seasonalPhrase').hidden = false;
-  document.getElementById('seasonalStatus').textContent = readSeasonOverride() ? 'Ideiglenes témaválasztás' : 'Az évszakhoz igazítva';
+  document.getElementById('seasonalPhrase').textContent = '';
+  document.getElementById('seasonalPhrase').hidden = true;
+  document.getElementById('seasonalStatus').textContent = readSeasonOverride() ? 'Ideiglenes témaválasztás' : '';
+  document.getElementById('seasonalStatus').hidden = !readSeasonOverride();
   const art = document.getElementById('seasonalHeroArt');
   const seasonalDetails = {
     spring: '<circle class="scene-sun" cx="220" cy="80" r="34"/><path class="scene-hill scene-hill-back" d="M0 204Q82 120 160 174T320 153V260H0Z"/><path class="scene-hill scene-hill-front" d="M0 222Q94 161 180 203T320 188V260H0Z"/><path class="scene-trunk" d="M232 212q4-65-7-105m7 39q27-30 43-34m-44 51q-26-26-46-27"/><g class="scene-blooms"><circle cx="225" cy="89" r="7"/><circle cx="268" cy="107" r="6"/><circle cx="182" cy="124" r="6"/><circle cx="253" cy="148" r="7"/></g>',
@@ -560,42 +575,30 @@ function renderSeasonalDecoration() {
   const container = document.getElementById('seasonalDecoration');
   if (!container) return;
   const date = getBudapestIsoDate();
-  if (getNewYearHeader(date) || getChristmasHeader(date)) { container.innerHTML = ''; container.hidden = true; return; }
+  const holidayName = date.endsWith('12-24') ? 'Szenteste' : /12-2[56]$/.test(date) ? 'Karácsony' : date.endsWith('12-31') ? 'Szilveszter' : date.endsWith('01-01') ? 'Újév' : null;
+  if (holidayName) {
+    container.dataset.decoration = 'name';
+    container.innerHTML = `<strong class="holiday-name">${holidayName}</strong>`;
+    container.hidden = false;
+    return;
+  }
   const events = getEventsForDate(date, eventPreferences);
   const event = events[0];
   if (!event) { container.innerHTML = ''; container.hidden = true; return; }
-  const title = event.title;
-  const designs = [
-    { match: /Szenteste/i, kind: 'ornaments', art: '<i>●</i><i>✦</i><i>●</i><i>✦</i>', label: 'ÜNNEPI FÉNYEK' },
-    { match: /^Karácsony$/i, kind: 'tree', art: '<i>✦</i><b>🎄</b><i>✧</i>', label: 'KARÁCSONY' },
-    { match: /Karácsony másnapja/i, kind: 'bells', art: '<i>🔔</i><i>✨</i><i>🔔</i>', label: 'ÜNNEPI CSILLOGÁS' },
-    { match: /Szilveszter/i, kind: 'new-year-eve', art: '<span class="holiday-firework"><i></i></span><span class="holiday-firework"><i></i></span><span class="holiday-firework"><i></i></span>', label: '{year} · ÚJ FEJEZET VÁR' },
-    { match: /Újév/i, kind: 'new-year-day', art: '<span class="holiday-firework"><i></i></span><span class="holiday-firework"><i></i></span><span class="holiday-firework"><i></i></span>', label: '{year} · BOLDOG ÚJ ÉVET' },
-    { match: /Húsvét|Nagypéntek/i, kind: 'easter', art: '<i>🌷</i><b>🐇</b><i>🥚</i>', label: 'TAVASZI ÜNNEP' },
-    { match: /Valentin/i, kind: 'hearts', art: '<i>♡</i><b>♥</b><i>♡</i>', label: 'SZÍVBŐL OLVASVA' },
-    { match: /Halloween/i, kind: 'halloween', art: '<i>🦇</i><b>🎃</b><i>🦇</i>', label: 'BORZONGATÓ OLVASMÁNYOK' },
-    { match: /Anyák napja/i, kind: 'flowers', art: '<i>🌼</i><b>🌷</b><i>🌼</i>', label: 'VIRÁGOS ÜNNEP' },
-    { match: /költészet/i, kind: 'poetry', art: '<i>✒</i><b>❝</b><i>✧</i>', label: 'A SZAVAK ÜNNEPE' },
-    { match: /gyermekkönyvek/i, kind: 'children-books', art: '<i>✦</i><b>📖</b><i>✧</i>', label: 'MESE ÉS KÉPZELET' },
-    { match: /Föld napja/i, kind: 'earth', art: '<i>🌱</i><b>🌍</b><i>🍃</i>', label: 'VIGYÁZZUNK A FÖLDRE' },
-    { match: /könyv és a szerzői jog/i, kind: 'books', art: '<i>✦</i><b>📚</b><i>✧</i>', label: 'A KÖNYVEK NAPJA' },
-    { match: /írástudás/i, kind: 'literacy', art: '<i>A</i><b>✎</b><i>á</i>', label: 'A TÖRTÉNETEKHEZ VEZETŐ ÚT' },
-    { match: /állatok világnapja/i, kind: 'animals', art: '<i>🐾</i><b>🐈</b><i>🐾</i>', label: 'ÁLLATBARÁT TÖRTÉNETEK' },
-    { match: /magyar nyelv/i, kind: 'language', art: '<i>ő</i><b>ű</b><i>á</i>', label: 'A MAGYAR SZAVAK ÜNNEPE' },
-    { match: /Nemzeti ünnep|Szent István/i, kind: 'national', art: '<i>✦</i><b>🇭🇺</b><i>✦</i>', label: 'MAGYAR ÜNNEP' }
-  ];
-  const design = designs.find(item => item.match.test(title)) || { kind: 'celebration', art: '<i>✧</i><b>✦</b><i>✧</i>', label: 'MAI ÜNNEP · VILÁGNAP' };
-  const displayYear = title === 'Szilveszter' ? Number(date.slice(0, 4)) + 1 : Number(date.slice(0, 4));
-  const designLabel = design.label.replace('{year}', String(displayYear));
-  container.dataset.decoration = design.kind;
-  container.innerHTML = `<div class="holiday-feature-art" aria-hidden="true">${design.art}</div><div class="holiday-feature-copy"><span>${designLabel}</span><strong>${escapeHtml(title === 'Szilveszter' ? `Szilveszter · ${displayYear}` : title === 'Újév' ? `Boldog új évet, ${displayYear}!` : title)}</strong><small>${escapeHtml(event.description)}</small></div><span class="holiday-feature-spark" aria-hidden="true">✦</span>`;
+  container.dataset.decoration = 'name';
+  container.innerHTML = `<strong class="holiday-name">${escapeHtml(event.title)}</strong>`;
   container.hidden = false;
 }
 
 function renderSeasonalDashboard() {
   const dashboard = document.getElementById('seasonalDashboard');
   if (!dashboard) return;
-  const season = SEASONS[currentTheme] || SEASONS.winter;
+  const today = getBudapestIsoDate();
+  const event = readSeasonOverride()
+    ? getSeasonEventPreview(currentTheme, today)
+    : getSeasonEventForDate(today);
+  const season = SEASONS[event?.season || currentTheme] || SEASONS.winter;
+  dashboard.hidden = false;
   const currentReads = books.filter(book => book.status === 'olvasom');
   const recent = books.filter(book => book.status === 'elolvasva').slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 4);
   const year = Number(getBudapestIsoDate().slice(0, 4));
@@ -614,10 +617,10 @@ function renderSeasonalDashboard() {
     : `<span class="dashboard-cover-fallback ${className}">${escapeHtml((book.title || '?').slice(0, 1).toLocaleUpperCase('hu-HU'))}</span>`;
   dashboard.innerHTML = `
     <div class="seasonal-dashboard-grid">
-      <article class="seasonal-summary-card reading-now-card"><div class="seasonal-card-heading"><span class="summary-card-icon">◒</span><div><p class="seasonal-card-label">MOST OLVASOM · ${currentReads.length} KÖNYV</p><h3>Éppen olvasott könyveid</h3></div></div>${currentReads.length ? `<div class="dashboard-current-books">${currentReads.map(book => { const progress = book.pages ? Math.max(0, Math.min(100, Math.round((Number(book.pagesRead) || 0) / book.pages * 100))) : 0; return `<div class="dashboard-current-book">${bookThumb(book)}<div><strong>${bookTitleButton(book)}</strong><small>${escapeHtml(book.author || 'Szerző nélkül')}</small><div class="reading-progress-track"><i style="width:${progress}%"></i></div><small>${progress}% ${book.pagesRead || 0}${book.pages ? ` / ${book.pages} oldal` : ' kész'}</small></div></div>`; }).join('')}</div>` : '<p class="seasonal-empty-copy">Válassz egy könyvet az olvasás folytatásához.</p>'}</article>
-      <article class="seasonal-summary-card seasonal-goal-card"><div class="seasonal-card-heading"><span class="summary-card-icon">⌖</span><div><p class="seasonal-card-label">ÉVES TERVED</p><h3>${year} olvasási célja</h3></div></div><strong class="seasonal-goal-count">${planned.length}</strong><p>${planned.length ? `könyv szerepel az idei tervedben.` : 'Még nincs könyv az idei tervedben.'}</p><a href="#planView" class="seasonal-card-link" data-open-plan>Az éves terv megnyitása →</a></article>
-      <article class="seasonal-summary-card seasonal-recent-card"><div class="seasonal-card-heading"><span class="summary-card-icon">✧</span><div><p class="seasonal-card-label">LEGUTÓBB BEFEJEZETT</p><h3>Friss történetek</h3></div></div>${recent.length ? `<div class="dashboard-recent-books">${recent.map(book => `<div>${bookThumb(book)}<span>${bookTitleButton(book)}</span></div>`).join('')}</div>` : '<p class="seasonal-empty-copy">Az első befejezett könyv itt fog megjelenni.</p>'}</article>
-      <article class="seasonal-summary-card seasonal-challenges-card season-event-card">${eventArtwork}<div class="seasonal-card-heading"><div><p class="seasonal-card-label">SZEZONÁLIS ESEMÉNY</p><h3>${art.name}</h3></div></div><div class="season-event-progress" aria-label="Teljesített célok: ${completedCount} / ${selected.length}"><i style="width:${art.fraction * 100}%"></i></div><p class="seasonal-empty-copy">Teljesített célok: ${completedCount} / ${selected.length}</p><div class="seasonal-prompts">${prompts}</div></article>
+      <article class="seasonal-summary-card reading-now-card"><div class="seasonal-card-heading"><span class="summary-card-icon" aria-hidden="true">★</span><div><p class="seasonal-card-label">MOST OLVASOM · ${currentReads.length} KÖNYV</p><h3>Éppen olvasott könyveid</h3></div></div>${currentReads.length ? `<div class="dashboard-current-books">${currentReads.map(book => { const progress = book.pages ? Math.max(0, Math.min(100, Math.round((Number(book.pagesRead) || 0) / book.pages * 100))) : 0; return `<div class="dashboard-current-book">${bookThumb(book)}<div><strong>${bookTitleButton(book)}</strong><small>${escapeHtml(book.author || 'Szerző nélkül')}</small><div class="reading-progress-track"><i style="width:${progress}%"></i></div><small>${progress}% ${book.pagesRead || 0}${book.pages ? ` / ${book.pages} oldal` : ' kész'}</small></div></div>`; }).join('')}</div>` : '<p class="seasonal-empty-copy">Válassz egy könyvet az olvasás folytatásához.</p>'}</article>
+      <article class="seasonal-summary-card seasonal-goal-card"><div class="seasonal-card-heading"><span class="summary-card-icon" aria-hidden="true">★</span><div><p class="seasonal-card-label">ÉVES TERVED</p><h3>${year} olvasási célja</h3></div></div><strong class="seasonal-goal-count">${planned.length}</strong><p>${planned.length ? `könyv szerepel az idei tervedben.` : 'Még nincs könyv az idei tervedben.'}</p><a href="#planView" class="seasonal-card-link" data-open-plan>Az éves terv megnyitása →</a></article>
+      <article class="seasonal-summary-card seasonal-recent-card"><div class="seasonal-card-heading"><span class="summary-card-icon" aria-hidden="true">★</span><div><h3>Legutóbb elolvasott könyvek</h3></div></div>${recent.length ? `<div class="dashboard-recent-books">${recent.map(book => `<div>${bookThumb(book)}<span>${bookTitleButton(book)}</span></div>`).join('')}</div>` : '<p class="seasonal-empty-copy">Nincs elolvasott könyv.</p>'}</article>
+      ${event ? `<article class="seasonal-summary-card seasonal-challenges-card season-event-card">${eventArtwork}<div class="seasonal-card-heading"><div><h3>${art.name}</h3></div></div><div class="season-event-progress" aria-label="Teljesített célok: ${completedCount} / ${selected.length}"><i style="width:${art.fraction * 100}%"></i></div><p class="seasonal-empty-copy">${completedCount === selected.length && selected.length ? 'Teljesítve · ' : ''}Teljesített célok: ${completedCount} / ${selected.length} · ${Math.round(art.fraction * 100)}%</p>${event.daysRemaining != null ? `<p class="seasonal-empty-copy">Hátralévő idő: ${event.daysRemaining} nap</p>` : ''}<div class="seasonal-prompts">${prompts}</div></article>` : ''}
     </div>`;
   dashboard.querySelectorAll('[data-season-challenge]').forEach(button => button.addEventListener('click', () => {
     const challenge = SEASONAL_CHALLENGES[season.id][Number(button.dataset.seasonChallenge)];
@@ -2550,18 +2553,20 @@ setInterval(() => { if (currentUser) renderYearWrappedTabs(); }, 60000);
 let lastHeaderDate = getBudapestIsoDate();
 setInterval(() => {
   const today = getBudapestIsoDate();
+  const dateChanged = today !== lastHeaderDate;
   if (today !== lastHeaderDate) {
     lastHeaderDate = today;
     const [year, month, day] = today.split('-').map(Number);
     document.getElementById('todayDate').textContent = new Date(Date.UTC(year, month - 1, day, 12)).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Europe/Budapest' });
-    renderSeasonalHero();
     renderSeasonalDecoration();
+    renderSeasonalDashboard();
   }
   const season = resolveSeason(today, readSeasonOverride());
   if (season !== currentTheme) {
     applyTheme(season);
     renderSeasonThemeOptions();
   }
+  if (dateChanged) renderSeasonalHero();
 }, 60000);
 
 if (window.location.hash.includes('type=recovery')) {
