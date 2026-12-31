@@ -537,7 +537,7 @@ function renderSeasonalHero() {
   document.getElementById('seasonalEyebrow').textContent = christmas ? christmas.greeting : newYear ? newYear.greeting : winter ? winter.greeting : `${season.seasonName} · ${season.name}`;
   document.getElementById('seasonalGreeting').textContent = 'Reading Journal';
   document.getElementById('seasonalPhrase').textContent = christmas ? christmas.phrase : newYear ? newYear.phrase : winter ? winter.phrase : season.phrase;
-  document.getElementById('seasonalPhrase').hidden = Boolean(newYear);
+  document.getElementById('seasonalPhrase').hidden = false;
   document.getElementById('seasonalStatus').textContent = readSeasonOverride() ? 'Ideiglenes témaválasztás' : 'Az évszakhoz igazítva';
   const art = document.getElementById('seasonalHeroArt');
   const seasonalDetails = {
