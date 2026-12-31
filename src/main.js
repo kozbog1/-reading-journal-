@@ -566,12 +566,13 @@ function renderSeasonalHero() {
     delete hero.dataset.holidayTone;
   }
   hero.dataset.season = season.id;
-  document.getElementById('seasonalEyebrow').textContent = activeEvent ? getSeasonEventArt(activeEvent.season, 0).name : season.seasonName;
+  const eyebrow = document.getElementById('seasonalEyebrow');
+  eyebrow.textContent = newYear ? String(newYear.year) : activeEvent ? getSeasonEventArt(activeEvent.season, 0).name : season.seasonName;
   document.getElementById('seasonalGreeting').textContent = 'Reading Journal';
   document.getElementById('seasonalPhrase').textContent = '';
   document.getElementById('seasonalPhrase').hidden = true;
-  document.getElementById('seasonalStatus').textContent = readSeasonOverride() ? 'Ideiglenes témaválasztás' : '';
-  document.getElementById('seasonalStatus').hidden = !readSeasonOverride();
+  document.getElementById('seasonalStatus').textContent = !newYear && readSeasonOverride() ? 'Ideiglenes témaválasztás' : '';
+  document.getElementById('seasonalStatus').hidden = Boolean(newYear) || !readSeasonOverride();
   const art = document.getElementById('seasonalHeroArt');
   const seasonalDetails = {
     spring: '<circle class="scene-sun" cx="220" cy="80" r="34"/><path class="scene-hill scene-hill-back" d="M0 204Q82 120 160 174T320 153V260H0Z"/><path class="scene-hill scene-hill-front" d="M0 222Q94 161 180 203T320 188V260H0Z"/><path class="scene-trunk" d="M232 212q4-65-7-105m7 39q27-30 43-34m-44 51q-26-26-46-27"/><g class="scene-blooms"><circle cx="225" cy="89" r="7"/><circle cx="268" cy="107" r="6"/><circle cx="182" cy="124" r="6"/><circle cx="253" cy="148" r="7"/></g>',
