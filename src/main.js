@@ -12,6 +12,7 @@ import { DEFAULT_EVENT_PREFERENCES, EVENT_CATEGORIES, getEventsForDate, getEvent
 import { getChristmasHeader, WINTER_HEADER, SUMMER_HEADER, SPRING_HEADER, AUTUMN_HEADER } from './holidayHeaders.js';
 import { getSeasonEventArt } from './seasonEventArt.js';
 import { getSeasonEventForDate } from './seasonEventSchedule.js';
+import { getSeasonEventArt as wrappedEventArt } from './seasonEventArt.js';
 
 const SEASON_OVERRIDE_STORAGE_KEY = 'reading-journal-season-override-v1';
 const EVENT_PREFERENCES_STORAGE_KEY = 'reading-journal-event-preferences-v1';
@@ -57,7 +58,7 @@ let showCustomChallengeForm = false;
 let challengeEdits = {};
 let editingChallengeKey = null;
 let wrappedRows = [];
-let wrappedTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+let wrappedTimeZone = 'Europe/Budapest';
 let wrappedSlides = [];
 let wrappedSlideIndex = 0;
 let wrappedThemeYear = null;
@@ -413,6 +414,16 @@ function loadSeasonalCompletions() {
   try { return JSON.parse(safeLocalStorageRead(SEASON_COMPLETION_STORAGE_KEY) || '{}') || {}; }
   catch { return {}; }
 }
+function recordSeasonalEventYear(season) {
+  const year = getBudapestIsoDate().slice(0, 4);
+  selectedSeasonalChallenges.byYear ||= {};
+  selectedSeasonalChallenges.byYear[year] ||= {};
+  selectedSeasonalChallenges.byYear[year][season] = {
+    selected: [...(selectedSeasonalChallenges[season] || [])],
+    completed: [...(seasonalCompletions[season] || [])]
+  };
+  safeLocalStorageWrite(SEASON_CHALLENGE_STORAGE_KEY, JSON.stringify(selectedSeasonalChallenges));
+}
 
 function hexToRgb(hex) {
   hex = hex.replace('#', '');
@@ -627,6 +638,7 @@ function renderSeasonalDashboard() {
     const chosen = new Set(selectedSeasonalChallenges[season.id] || []);
     if (chosen.has(challenge)) chosen.delete(challenge); else chosen.add(challenge);
     selectedSeasonalChallenges[season.id] = [...chosen];
+    recordSeasonalEventYear(season.id);
     safeLocalStorageWrite(SEASON_CHALLENGE_STORAGE_KEY, JSON.stringify(selectedSeasonalChallenges));
     renderSeasonalDashboard();
   }));
@@ -635,6 +647,7 @@ function renderSeasonalDashboard() {
     const done = new Set(seasonalCompletions[season.id] || []);
     if (input.checked) done.add(challenge); else done.delete(challenge);
     seasonalCompletions[season.id] = [...done];
+    recordSeasonalEventYear(season.id);
     safeLocalStorageWrite(SEASON_COMPLETION_STORAGE_KEY, JSON.stringify(seasonalCompletions));
     renderSeasonalDashboard();
   }));
@@ -672,18 +685,7 @@ document.querySelectorAll('[data-event-preference]').forEach(input => input.addE
 
 async function loadWrappedProfileAndRows() {
   if (!currentUser) return;
-  const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  try {
-    const { data } = await supabase.from('profiles').select('time_zone').eq('id', currentUser.id).maybeSingle();
-    wrappedTimeZone = data?.time_zone || browserZone;
-    if (data && data.time_zone !== browserZone) {
-      const { error } = await supabase.from('profiles').update({ time_zone: browserZone }).eq('id', currentUser.id);
-      if (!error) wrappedTimeZone = browserZone;
-    }
-  } catch (error) {
-    wrappedTimeZone = browserZone;
-    console.info('Year Wrapped timezone sync is not available until its database update is applied.', error);
-  }
+  wrappedTimeZone = 'Europe/Budapest';
   try { await yearWrappedService.refreshCurrentYearWrapped(); }
   catch (error) { console.info('Year Wrapped server refresh is not available until its database update is applied.', error); }
   try { wrappedRows = await yearWrappedService.listYearWrapped(currentUser.id); }
@@ -1816,6 +1818,7 @@ function openYearWrapped(mode = 'wrapped') {
     readingLog: Object.entries(readingLog).map(([log_date, pages]) => ({ log_date, pages, duration_minutes: readingLogMeta[log_date]?.durationMinutes || 0, is_evening: !!readingLogMeta[log_date]?.isEvening })),
     challengeState: Object.values(challengeState)
   }, wrappedTimeZone);
+  if (liveMetrics) liveMetrics.seasonalEvents = getWrappedSeasonEvents(year);
   const metrics = existing?.is_final ? existing.payload : (liveMetrics || existing?.payload || null);
   if (!metrics) {
     screen.innerHTML = `<div class="wrapped-archive"><button class="wrapped-close" type="button">×</button><p class="wrapped-eyebrow">${year} ÉVES ÖSSZEFOGLALÓ</p><h2>Még nincs mit összefoglalni</h2><p>Ha lesz az idei évhez rögzített olvasási adatod, itt jelenik meg a Wrapped.</p></div>`;
@@ -1837,9 +1840,21 @@ function wrappedNumber(value) {
   return typeof value === 'number' ? value.toLocaleString('hu-HU') : String(value ?? '');
 }
 
+function getWrappedSeasonEvents(year) {
+  const saved = loadSeasonalChallengeSelections();
+  return Object.entries(SEASONAL_CHALLENGES).flatMap(([season, goals]) => {
+    const entry = saved.byYear?.[year]?.[season];
+    const selected = (entry?.selected || []).filter(goal => goals.includes(goal));
+    if (!selected.length) return [];
+    const completed = selected.filter(goal => (entry.completed || []).includes(goal));
+    const fraction = completed.length / selected.length;
+    return [{ season, name: wrappedEventArt(season, fraction).name, selected, completed, fraction }];
+  });
+}
+
 function showWrappedSlides(metrics, year, archived = false, previousMetrics = null, historyMetrics = []) {
   const screen = document.getElementById('yearWrappedScreen');
-  metrics = wrappedMetricsWithCurrentCovers(metrics);
+  metrics = wrappedMetricsWithCurrentCovers({ ...metrics, seasonalEvents: metrics.seasonalEvents || getWrappedSeasonEvents(year) });
   wrappedSlides = buildWrappedSlides(metrics, previousMetrics, historyMetrics);
   wrappedThemeYear = Number(year);
   const palette = getWrappedYearPalette(year);
@@ -1855,7 +1870,13 @@ function showWrappedSlides(metrics, year, archived = false, previousMetrics = nu
     const bookShelf = slide.type === 'bookshelf' && slide.books?.length ? `<div class="wrapped-bookshelf-scroll"><div class="wrapped-bookshelf">${Array.from({ length: Math.ceil(slide.books.length / 4) }, (_, rowIndex) => `<div class="wrapped-bookshelf-row">${slide.books.slice(rowIndex * 4, rowIndex * 4 + 4).map(book => `<article class="wrapped-shelf-book" title="${escapeHtml(`${book.title}${book.author ? ` · ${book.author}` : ''}`)}"><div class="wrapped-shelf-cover">${book.coverUrl ? `<img src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)} borító" loading="lazy" decoding="async">` : `<span>${escapeHtml(book.title)}</span>`}</div><div class="wrapped-shelf-caption"><strong>${bookTitleButton(book)}</strong>${book.author ? `<small>${escapeHtml(book.author)}</small>` : ''}</div></article>`).join('')}</div>`).join('')}</div></div>` : '';
     const personality = slide.type === 'personality' ? '<div class="wrapped-personality-mark" aria-hidden="true">✦</div>' : '';
     const yearMark = slide.type === 'cover' ? `<div class="wrapped-year-mark">${escapeHtml(String(slide.year || year))}</div>` : '';
-    screen.innerHTML = `<div class="wrapped-story" data-wrapped-year="${Number(year)}" data-slide-type="${slide.type}" style="${paletteStyle}"><div class="wrapped-progress">${wrappedSlides.map((_, index) => `<span class="${index <= wrappedSlideIndex ? 'done' : ''}"></span>`).join('')}</div><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><div class="wrapped-story-content">${yearMark}${personality}<p class="wrapped-eyebrow">${escapeHtml(slide.eyebrow || String(year))}${archived ? ' · ARCHÍVUM' : ''}</p><h2>${escapeHtml(slide.title || '')}</h2>${slide.body ? `<p class="wrapped-story-body">${escapeHtml(slide.body)}</p>` : ''}${metricCards ? `<div class="wrapped-stats">${metricCards}</div>` : ''}${monthly}${items}${bookShelf}${slide.highlight ? `<p class="wrapped-highlight">${escapeHtml(slide.highlight)}</p>` : ''}</div><div class="wrapped-controls"><button type="button" class="wrapped-prev" ${wrappedSlideIndex === 0 ? 'disabled' : ''}>← Előző</button><span>${wrappedSlideIndex + 1} / ${wrappedSlides.length}</span><button type="button" class="wrapped-next">${wrappedSlideIndex === wrappedSlides.length - 1 ? 'Vége' : wrappedSlideIndex === 0 ? 'Kezdés →' : 'Tovább →'}</button></div><div class="wrapped-actions">${slide.restart ? '<button type="button" class="wrapped-restart">Újrakezdés</button>' : ''}<button type="button" class="wrapped-nav-link" data-wrapped-mode="wrapped_archive">Archívum</button><button type="button" class="wrapped-nav-link" data-wrapped-mode="wrapped_compare">Évek összehasonlítása</button><button type="button" class="wrapped-export">Kép mentése</button><button type="button" class="wrapped-share">Megosztás</button></div></div>`;
+    const artFiles = { spring: '/spring-meadow.webp', summer: '/summer-seaside.webp', autumn: '/autumn-sunflowers.webp', winter: '/winter-snowflakes.webp' };
+    const visual = slide.type === 'cover'
+      ? '<img class="wrapped-cover-art" src="/wrapped-cover.webp" alt="">'
+      : slide.season ? `<img class="wrapped-season-art" src="${artFiles[slide.season]}" alt="">`
+      : slide.type === 'season-event' ? `<div class="wrapped-event-art"><img src="/season-events/${slide.event.season}-base.webp" alt="">${wrappedEventArt(slide.event.season, slide.event.fraction).layers.filter(l => l.visible).map(l => `<img class="${l.progressive ? 'wrapped-layer' : ''}" style="--reveal:${l.reveal * 100}%" src="/season-events/${l.file}.webp" alt="">`).join('')}</div>` : '';
+    const eventDetails = slide.event ? `<div class="wrapped-stats"><div class="wrapped-stat"><strong>${Math.round(slide.event.fraction * 100)}%</strong><span>Teljesítés</span></div><div class="wrapped-stat"><strong>${slide.event.completed.length} / ${slide.event.selected.length}</strong><span>Teljesített cél</span></div></div><ul>${slide.event.selected.map(g => `<li>${escapeHtml(g)}</li>`).join('')}</ul>` : '';
+    screen.innerHTML = `<div class="wrapped-story" data-wrapped-year="${Number(year)}" data-slide-type="${slide.type}" style="${paletteStyle}"><div class="wrapped-progress">${wrappedSlides.map((_, index) => `<span class="${index <= wrappedSlideIndex ? 'done' : ''}"></span>`).join('')}</div><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><div class="wrapped-story-content">${visual}${yearMark}<h2>${escapeHtml(slide.title || '')}</h2>${slide.body ? `<p class="wrapped-story-body">${escapeHtml(slide.body)}</p>` : ''}${metricCards ? `<div class="wrapped-stats">${metricCards}</div>` : ''}${monthly}${items}${bookShelf}${eventDetails}${slide.highlight ? `<p class="wrapped-highlight">${escapeHtml(slide.highlight)}</p>` : ''}</div><div class="wrapped-controls"><button type="button" class="wrapped-prev" ${wrappedSlideIndex === 0 ? 'disabled' : ''}>← Előző</button><span>${wrappedSlideIndex + 1} / ${wrappedSlides.length}</span><button type="button" class="wrapped-next">${wrappedSlideIndex === wrappedSlides.length - 1 ? 'Vége' : wrappedSlideIndex === 0 ? 'Kezdés →' : 'Tovább →'}</button></div><div class="wrapped-actions">${slide.restart ? '<button type="button" class="wrapped-restart">Újrakezdés</button>' : ''}<button type="button" class="wrapped-nav-link" data-wrapped-mode="wrapped_archive">Archívum</button><button type="button" class="wrapped-nav-link" data-wrapped-mode="wrapped_compare">Évek összehasonlítása</button><button type="button" class="wrapped-export">Kép mentése</button><button type="button" class="wrapped-share">Megosztás</button></div></div>`;
     screen.querySelector('.wrapped-close').addEventListener('click', closeYearWrapped);
     screen.querySelector('.wrapped-prev').addEventListener('click', () => { if (wrappedSlideIndex > 0) { wrappedSlideIndex--; render(); } });
     screen.querySelector('.wrapped-next').addEventListener('click', () => { if (wrappedSlideIndex < wrappedSlides.length - 1) { wrappedSlideIndex++; render(); } else closeYearWrapped(); });

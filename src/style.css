@@ -1147,3 +1147,33 @@ header{min-height:176px;padding-top:24px}
 .summary-card-icon{font-family:system-ui,sans-serif;font-size:19px;line-height:1}
 
 .seasonal-card-heading .summary-card-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box;width:36px;height:36px;min-width:36px;padding:0!important;margin:0;line-height:1!important;text-align:center;align-self:center}
+
+/* Wrapped has an independent pastel palette, including archived years. */
+#yearWrappedScreen .wrapped-story{
+  --wrap-ink:#302747;--wrap-muted:#514568;--wrap-accent:#8c83dc;
+  background:linear-gradient(145deg,#fff8f2 0%,#f1c4e2 35%,#c5b5ed 68%,#b5d9f2 100%)!important;
+  color:var(--wrap-ink)!important;border-color:rgba(255,255,255,.8)!important;
+  isolation:isolate;overflow:auto;box-shadow:0 24px 70px rgba(48,39,71,.2)!important
+}
+#yearWrappedScreen .wrapped-story::before,#yearWrappedScreen .wrapped-story::after{display:none!important}
+#yearWrappedScreen .wrapped-story[data-slide-type="books"]{background:linear-gradient(145deg,#fff8f2,#f1c4e2)!important}
+#yearWrappedScreen .wrapped-story[data-slide-type="pages"],#yearWrappedScreen .wrapped-story[data-slide-type="motion"]{background:linear-gradient(145deg,#e6f4fb,#b5d9f2 45%,#c5b5ed)!important}
+#yearWrappedScreen .wrapped-story[data-slide-type="days"]{background:linear-gradient(145deg,#fff8f2,#bce5d1)!important}
+#yearWrappedScreen .wrapped-story[data-slide-type="streak"]{background:linear-gradient(145deg,#fff8f2,#f9dda1 55%,#c5b5ed)!important}
+#yearWrappedScreen .wrapped-story-content{width:min(100%,760px);margin-inline:auto}
+#yearWrappedScreen .wrapped-story h2,#yearWrappedScreen .wrapped-stat strong,#yearWrappedScreen .wrapped-year-mark,#yearWrappedScreen .wrapped-story-list li small,#yearWrappedScreen .wrapped-rank,#yearWrappedScreen .wrapped-month-chart strong{color:var(--wrap-ink)!important}
+#yearWrappedScreen .wrapped-stat,#yearWrappedScreen .wrapped-story-list li,#yearWrappedScreen .wrapped-month-chart>div{background:rgba(255,248,242,.68)!important;border-color:rgba(85,65,123,.16)!important;box-shadow:0 8px 20px rgba(71,52,101,.08)}
+#yearWrappedScreen .wrapped-controls button,#yearWrappedScreen .wrapped-actions button,#yearWrappedScreen .wrapped-close{background:rgba(255,248,242,.82)!important;color:var(--wrap-ink)!important;border-color:rgba(85,65,123,.23)!important}
+#yearWrappedScreen .wrapped-progress span{background:rgba(75,57,110,.18)}
+#yearWrappedScreen .wrapped-progress span.done{background:#8c83dc}
+#yearWrappedScreen .wrapped-month-chart>div>i{background:linear-gradient(#fff8f2,var(--month-color,#c5b5ed))!important;box-shadow:none!important;border-radius:12px 12px 4px 4px}
+#yearWrappedScreen .wrapped-cover-art{display:block;width:min(52%,290px);max-height:28vh;object-fit:contain;margin:0 auto 10px;filter:drop-shadow(0 10px 12px rgba(77,54,112,.15));animation:wrapped-float 6s ease-in-out infinite}
+#yearWrappedScreen .wrapped-season-art{width:min(100%,420px);height:clamp(100px,20vh,170px);object-fit:cover;border-radius:22px;display:block;margin:0 auto 12px}
+#yearWrappedScreen .wrapped-event-art{position:relative;width:min(44vw,200px);aspect-ratio:1;margin:0 auto 10px;border-radius:22px;overflow:hidden}
+.wrapped-event-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wrapped-event-art .wrapped-layer{clip-path:inset(0 0 calc(100% - var(--reveal,0%)) 0)}
+#yearWrappedScreen .wrapped-stat strong{animation:wrapped-number-in .6s ease both}
+#yearWrappedScreen .wrapped-story-content{animation:wrapped-number-in .45s ease both}
+@keyframes wrapped-float{50%{transform:translateY(-5px)}}
+@keyframes wrapped-number-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#yearWrappedScreen *{animation:none!important;transition:none!important}}
