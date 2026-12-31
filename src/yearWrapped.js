@@ -203,7 +203,6 @@ export function buildWrappedSlides(metrics, previousMetrics = null, historyMetri
     metrics: [
       ...(metrics.booksRead ? [{ label: 'Elolvasott könyv', value: metrics.booksRead }] : []),
       ...(metrics.bookPages ? [{ label: 'Könyvek oldalai', value: metrics.bookPages }] : []),
-      ...(metrics.loggedPages ? [{ label: 'Naplózott oldal', value: metrics.loggedPages }] : []),
       ...(metrics.readingMinutes ? [{ label: 'Olvasással töltött perc', value: metrics.readingMinutes }] : []),
       ...(metrics.readingDays ? [{ label: 'Aktív olvasónap', value: metrics.readingDays }] : [])
     ], highlight: metrics.averageRating != null ? `Értékeléseid átlaga: ${metrics.averageRating} / 5.` : 'Az összesített értékek az eltárolt könyv- és olvasáskövető adataidból készültek.'
@@ -246,8 +245,7 @@ export function buildWrappedSlides(metrics, previousMetrics = null, historyMetri
   ].filter(([key, source]) => metrics.coverage?.[source] && previousMetrics.coverage?.[source]) : [];
   slides.push(comparable.length ? {
     type: 'compare', eyebrow: 'AKKOR ÉS MOST', title: 'Az előző évhez képest',
-    metrics: comparable.map(([key, , label]) => ({ label, value: metrics[key] - previousMetrics[key] })),
-    body: `${previousMetrics.year || metrics.year - 1} és ${metrics.year} azonos forrású, rögzített adatai.`
+    metrics: comparable.map(([key, , label]) => ({ label, value: metrics[key] - previousMetrics[key] }))
   } : {
     type: 'compare', eyebrow: 'AKKOR ÉS MOST', title: 'Még nincs összehasonlítható előző év',
     body: 'Az előző évhez tartozó megfelelő olvasási napló vagy befejezett könyvadat nélkül nem számolunk változást.'

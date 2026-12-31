@@ -84,10 +84,12 @@ test('a Wrapped alap slide-jai és a könyvborítós polc is elkészül', () => 
   const slides = buildWrappedSlides(metrics);
   assert.equal(slides.length, 13);
   assert.equal(slides.find(slide => slide.type === 'bookshelf').books[0].coverUrl, 'https://example.test/a.jpg');
+  assert.equal(slides.find(slide => slide.type === 'numbers').metrics.some(metric => metric.label === 'Naplózott oldal'), false);
   assert.equal(slides.some(slide => slide.type === 'compare' && slide.metrics?.length), false);
   assert.match(slides.find(slide => slide.type === 'compare').title, /nincs összehasonlítható/);
   const previous = { year: 2025, booksRead: 1, loggedPages: 0, readingDays: 0, coverage: { completedBooks: true, readingLog: false } };
   assert.equal(buildWrappedSlides(metrics, previous).find(slide => slide.type === 'compare').metrics.length, 1);
+  assert.equal(buildWrappedSlides(metrics, previous).find(slide => slide.type === 'compare').body, undefined);
 });
 
 test('a Wrapped tényleges naplóadatból számol sorozatot és csak feltétel esetén ad dinamikus oldalt', () => {
