@@ -1261,3 +1261,11 @@ header{min-height:176px;padding-top:24px}
  .hero-event-panel{width:100%}.hero-event-panel .seasonal-prompts{max-height:160px}
 }
 @media(prefers-reduced-motion:reduce){.hero-event-art .hero-event-layer{transition:none!important}}
+
+/* Wrapped and observances sit beside the recent books on desktop. */
+@media(min-width:701px){
+  .seasonal-dashboard-grid>.home-feature-row{
+    grid-column:2;grid-row:2;grid-template-columns:minmax(0,1fr);
+    align-self:start;align-content:start;gap:12px;
+  }
+}
