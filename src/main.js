@@ -11,7 +11,7 @@ import { getBudapestIsoDate, getNewYearHeader, getNextSeasonChangeDate, getSeaso
 import { DEFAULT_EVENT_PREFERENCES, EVENT_CATEGORIES, getEventsForDate, getEventsForMonth } from './seasonalEvents.js';
 import { getChristmasHeader, WINTER_HEADER, SUMMER_HEADER, SPRING_HEADER, AUTUMN_HEADER } from './holidayHeaders.js';
 import { getSeasonEventArt } from './seasonEventArt.js';
-import { getSeasonEventForDate, getSeasonEventPreview } from './seasonEventSchedule.js';
+import { getSeasonEventForDate } from './seasonEventSchedule.js';
 
 const SEASON_OVERRIDE_STORAGE_KEY = 'reading-journal-season-override-v1';
 const EVENT_PREFERENCES_STORAGE_KEY = 'reading-journal-event-preferences-v1';
@@ -594,9 +594,7 @@ function renderSeasonalDashboard() {
   const dashboard = document.getElementById('seasonalDashboard');
   if (!dashboard) return;
   const today = getBudapestIsoDate();
-  const event = readSeasonOverride()
-    ? getSeasonEventPreview(currentTheme, today)
-    : getSeasonEventForDate(today);
+  const event = getSeasonEventForDate(today);
   const season = SEASONS[event?.season || currentTheme] || SEASONS.winter;
   dashboard.hidden = false;
   const currentReads = books.filter(book => book.status === 'olvasom');
