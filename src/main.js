@@ -619,7 +619,9 @@ function renderSeasonalDashboard() {
       <article class="seasonal-summary-card seasonal-goal-card"><div class="seasonal-card-heading"><span class="summary-card-icon" aria-hidden="true">★</span><div><p class="seasonal-card-label">ÉVES TERVED</p><h3>${year} olvasási célja</h3></div></div><strong class="seasonal-goal-count">${planned.length}</strong><p>${planned.length ? `könyv szerepel az idei tervedben.` : 'Még nincs könyv az idei tervedben.'}</p><a href="#planView" class="seasonal-card-link" data-open-plan>Az éves terv megnyitása →</a></article>
       <article class="seasonal-summary-card seasonal-recent-card"><div class="seasonal-card-heading"><span class="summary-card-icon" aria-hidden="true">★</span><div><h3>Legutóbb elolvasott könyvek</h3></div></div>${recent.length ? `<div class="dashboard-recent-books">${recent.map(book => `<div>${bookThumb(book)}<span>${bookTitleButton(book)}</span></div>`).join('')}</div>` : '<p class="seasonal-empty-copy">Nincs elolvasott könyv.</p>'}</article>
       ${event ? `<article class="seasonal-summary-card seasonal-challenges-card season-event-card">${eventArtwork}<div class="seasonal-card-heading"><div><h3>${art.name}</h3></div></div><div class="season-event-progress" aria-label="Teljesített célok: ${completedCount} / ${selected.length}"><i style="width:${art.fraction * 100}%"></i></div><p class="seasonal-empty-copy">${completedCount === selected.length && selected.length ? 'Teljesítve · ' : ''}Teljesített célok: ${completedCount} / ${selected.length} · ${Math.round(art.fraction * 100)}%</p>${event.daysRemaining != null ? `<p class="seasonal-empty-copy">Hátralévő idő: ${event.daysRemaining} nap</p>` : ''}<div class="seasonal-prompts">${prompts}</div></article>` : ''}
+      ${getActiveWrappedYear(getLocalIsoDate(new Date(), wrappedTimeZone)) != null ? `<article class="seasonal-summary-card wrapped-home-card"><div class="seasonal-card-heading"><span class="summary-card-icon" aria-hidden="true">★</span><div><h3>${getActiveWrappedYear(getLocalIsoDate(new Date(), wrappedTimeZone))} Wrapped</h3></div></div><button type="button" class="tab wrapped-home-tab" data-open-wrapped>Megnyitás →</button></article>` : ''}
     </div>`;
+  dashboard.querySelector('[data-open-wrapped]')?.addEventListener('click', () => openYearWrapped('wrapped'));
   dashboard.querySelectorAll('[data-season-challenge]').forEach(button => button.addEventListener('click', () => {
     const challenge = SEASONAL_CHALLENGES[season.id][Number(button.dataset.seasonChallenge)];
     const chosen = new Set(selectedSeasonalChallenges[season.id] || []);
@@ -1681,11 +1683,7 @@ function renderYearWrappedTabs() {
   if (!tabs) return;
   const activeTab = tabs.querySelector('[data-filter="wrapped"]');
   activeTab?.remove();
-  const homeSlot = document.getElementById('wrappedHomeSlot');
-  const homeButton = document.getElementById('wrappedHomeBtn');
   let archiveTab = tabs.querySelector('[data-filter="wrapped_archive"]');
-  const activeYear = getActiveWrappedYear(getLocalIsoDate(new Date(), wrappedTimeZone));
-  if (homeSlot && homeButton) homeSlot.hidden = activeYear == null;
   if (!archiveTab) {
     archiveTab = document.createElement('button');
     archiveTab.className = 'tab';
@@ -1696,8 +1694,6 @@ function renderYearWrappedTabs() {
   archiveTab.textContent = 'Wrapped archívum';
   archiveTab.hidden = false;
 }
-
-document.getElementById('wrappedHomeBtn')?.addEventListener('click', () => openYearWrapped('wrapped'));
 
 function wrappedCurrentRows() {
   return books.map(book => ({ ...book }));
@@ -1810,7 +1806,7 @@ function openYearWrapped(mode = 'wrapped') {
   if (mode === 'wrapped_compare') { renderWrappedComparison(); return; }
   const year = getActiveWrappedYear(getLocalIsoDate(new Date(), wrappedTimeZone));
   if (year == null) {
-    screen.innerHTML = '<div class="wrapped-archive"><button class="wrapped-close" type="button">×</button><h2>Az idei Wrapped még nem érhető el</h2><p>Az éves összefoglaló december 31-től január 5-ig tekinthető meg.</p></div>';
+    screen.innerHTML = '<div class="wrapped-archive"><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><h2>A Wrapped jelenleg az archívumban érhető el</h2><p>Az éves összefoglaló december 31-től január 15-ig jelenik meg a főoldalon.</p></div>';
     screen.querySelector('.wrapped-close').addEventListener('click', closeYearWrapped);
     return;
   }

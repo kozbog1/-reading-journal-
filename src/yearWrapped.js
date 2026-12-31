@@ -24,7 +24,7 @@ export function getActiveWrappedYear(localDate = getIsoDate(new Date())) {
   if (!localDate || !/^\d{4}-\d{2}-\d{2}$/.test(localDate)) return null;
   const [year, month, day] = localDate.split('-').map(Number);
   if (month === 12 && day === 31) return year;
-  if (month === 1 && day <= 5) return year - 1;
+  if (month === 1 && day <= 15) return year - 1;
   return null;
 }
 
