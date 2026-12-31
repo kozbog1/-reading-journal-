@@ -1200,3 +1200,9 @@ header{min-height:176px;padding-top:24px}
 #yearWrappedScreen .wrapped-month-chart>div>span,
 #yearWrappedScreen .wrapped-month-chart>div>strong,
 #yearWrappedScreen .wrapped-month-chart>div>small{color:#3b2b58!important;opacity:1!important;font-weight:600}
+
+/* Date stays above the holiday or season label in every header. */
+.seasonal-hero .seasonal-hero-copy{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.seasonal-hero .seasonal-hero-copy .date-today{position:static;align-self:flex-start;margin:0}
+.seasonal-hero .seasonal-hero-copy .seasonal-decoration{position:static;align-self:flex-start;margin:0}
+.seasonal-hero .seasonal-hero-copy .seasonal-eyebrow{margin:0}
