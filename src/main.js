@@ -10,10 +10,12 @@ import { buildYearWrappedMetrics, buildWrappedSlides, compareWrappedMetric, getA
 import { getBudapestIsoDate, getNewYearHeader, getNextSeasonChangeDate, getSeasonForDate, resolveSeason, SEASONS, SEASONAL_CHALLENGES } from './seasonal.js';
 import { DEFAULT_EVENT_PREFERENCES, EVENT_CATEGORIES, getEventsForDate, getEventsForMonth } from './seasonalEvents.js';
 import { getChristmasHeader, WINTER_HEADER } from './holidayHeaders.js';
+import { getSeasonEventArt } from './seasonEventArt.js';
 
 const SEASON_OVERRIDE_STORAGE_KEY = 'reading-journal-season-override-v1';
 const EVENT_PREFERENCES_STORAGE_KEY = 'reading-journal-event-preferences-v1';
 const SEASON_CHALLENGE_STORAGE_KEY = 'reading-journal-season-challenges-v1';
+const SEASON_COMPLETION_STORAGE_KEY = 'reading-journal-season-completions-v1';
 
 /* ============================================================
    TOAST (egyszeru visszajelzes sikeres/sikertelen mentesekhez)
@@ -63,6 +65,7 @@ let wrappedTouchStartY = null;
 let selectedComparisonYears = [];
 let eventPreferences = loadEventPreferences();
 let selectedSeasonalChallenges = loadSeasonalChallengeSelections();
+let seasonalCompletions = loadSeasonalCompletions();
 
 const statusLabels = { meglévő: 'Meglévő', olvasom: 'Olvasom', elolvasva: 'Elolvasva', tervezem: 'Tervezem', eves_terv: 'Éves terv', kivansaglista: 'Kívánságlista' };
 function storedStatusFromSelection(selection) {
@@ -405,6 +408,10 @@ function loadSeasonalChallengeSelections() {
   try { return JSON.parse(safeLocalStorageRead(SEASON_CHALLENGE_STORAGE_KEY) || '{}') || {}; }
   catch { return {}; }
 }
+function loadSeasonalCompletions() {
+  try { return JSON.parse(safeLocalStorageRead(SEASON_COMPLETION_STORAGE_KEY) || '{}') || {}; }
+  catch { return {}; }
+}
 
 function hexToRgb(hex) {
   hex = hex.replace('#', '');
@@ -593,10 +600,15 @@ function renderSeasonalDashboard() {
   const recent = books.filter(book => book.status === 'elolvasva').slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 4);
   const year = Number(getBudapestIsoDate().slice(0, 4));
   const planned = books.filter(book => book.status === 'eves_terv' && Number(book.plannedYear) === year);
+  const completed = seasonalCompletions[season.id] || [];
   const prompts = SEASONAL_CHALLENGES[season.id].map((challenge, index) => {
     const selected = (selectedSeasonalChallenges[season.id] || []).includes(challenge);
-    return `<button type="button" class="seasonal-prompt ${selected ? 'selected' : ''}" data-season-challenge="${index}" aria-pressed="${selected}"><span aria-hidden="true">${selected ? '✓' : '✦'}</span>${escapeHtml(challenge)}</button>`;
+    return `<div class="season-event-prompt"><button type="button" class="seasonal-prompt ${selected ? 'selected' : ''}" data-season-challenge="${index}" aria-pressed="${selected}"><span aria-hidden="true">${selected ? '✓' : '✦'}</span>${escapeHtml(challenge)}</button>${selected ? `<label class="season-event-complete"><input type="checkbox" data-season-complete="${index}" ${completed.includes(challenge) ? 'checked' : ''}> Teljesítettem</label>` : ''}</div>`;
   }).join('');
+  const selected = (selectedSeasonalChallenges[season.id] || []).filter(item => SEASONAL_CHALLENGES[season.id].includes(item));
+  const completedCount = selected.filter(item => completed.includes(item)).length;
+  const art = getSeasonEventArt(season.id, selected.length ? completedCount / selected.length : 0);
+  const eventArtwork = `<div class="season-event-art" style="--event-color:${art.color}" role="img" aria-label="${art.name} illusztráció, ${Math.round(art.fraction * 100)}%"><img class="season-event-base" src="/season-events/${season.id}-base.webp" alt="" loading="lazy" decoding="async">${art.layers.map(layer => `<img class="season-event-layer ${layer.visible ? 'is-visible' : ''} ${layer.progressive ? 'is-reveal' : ''}" src="/season-events/${layer.file}.webp" alt="" loading="lazy" decoding="async" style="--reveal:${Math.round(layer.reveal * 100)}%">`).join('')}</div>`;
   const bookThumb = (book, className = '') => book.coverUrl
     ? `<img class="${className}" src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)} borító" loading="lazy" decoding="async">`
     : `<span class="dashboard-cover-fallback ${className}">${escapeHtml((book.title || '?').slice(0, 1).toLocaleUpperCase('hu-HU'))}</span>`;
@@ -605,7 +617,7 @@ function renderSeasonalDashboard() {
       <article class="seasonal-summary-card reading-now-card"><div class="seasonal-card-heading"><span class="summary-card-icon">◒</span><div><p class="seasonal-card-label">MOST OLVASOM · ${currentReads.length} KÖNYV</p><h3>Éppen olvasott könyveid</h3></div></div>${currentReads.length ? `<div class="dashboard-current-books">${currentReads.map(book => { const progress = book.pages ? Math.max(0, Math.min(100, Math.round((Number(book.pagesRead) || 0) / book.pages * 100))) : 0; return `<div class="dashboard-current-book">${bookThumb(book)}<div><strong>${bookTitleButton(book)}</strong><small>${escapeHtml(book.author || 'Szerző nélkül')}</small><div class="reading-progress-track"><i style="width:${progress}%"></i></div><small>${progress}% ${book.pagesRead || 0}${book.pages ? ` / ${book.pages} oldal` : ' kész'}</small></div></div>`; }).join('')}</div>` : '<p class="seasonal-empty-copy">Válassz egy könyvet az olvasás folytatásához.</p>'}</article>
       <article class="seasonal-summary-card seasonal-goal-card"><div class="seasonal-card-heading"><span class="summary-card-icon">⌖</span><div><p class="seasonal-card-label">ÉVES TERVED</p><h3>${year} olvasási célja</h3></div></div><strong class="seasonal-goal-count">${planned.length}</strong><p>${planned.length ? `könyv szerepel az idei tervedben.` : 'Még nincs könyv az idei tervedben.'}</p><a href="#planView" class="seasonal-card-link" data-open-plan>Az éves terv megnyitása →</a></article>
       <article class="seasonal-summary-card seasonal-recent-card"><div class="seasonal-card-heading"><span class="summary-card-icon">✧</span><div><p class="seasonal-card-label">LEGUTÓBB BEFEJEZETT</p><h3>Friss történetek</h3></div></div>${recent.length ? `<div class="dashboard-recent-books">${recent.map(book => `<div>${bookThumb(book)}<span>${bookTitleButton(book)}</span></div>`).join('')}</div>` : '<p class="seasonal-empty-copy">Az első befejezett könyv itt fog megjelenni.</p>'}</article>
-      <article class="seasonal-summary-card seasonal-challenges-card"><div class="seasonal-card-heading"><span class="summary-card-icon">☼</span><div><p class="seasonal-card-label">ÉVSZAKI ÖTLETEK</p><h3>${season.seasonName} olvasási kihívásai</h3></div></div><p class="seasonal-empty-copy">Válassz egyet, ha kedved tartja. Ezek nem módosítják a meglévő kihívásaidat.</p><div class="seasonal-prompts">${prompts}</div></article>
+      <article class="seasonal-summary-card seasonal-challenges-card season-event-card">${eventArtwork}<div class="seasonal-card-heading"><div><p class="seasonal-card-label">SZEZONÁLIS ESEMÉNY</p><h3>${art.name}</h3></div></div><div class="season-event-progress" aria-label="Teljesített célok: ${completedCount} / ${selected.length}"><i style="width:${art.fraction * 100}%"></i></div><p class="seasonal-empty-copy">Teljesített célok: ${completedCount} / ${selected.length}</p><div class="seasonal-prompts">${prompts}</div></article>
     </div>`;
   dashboard.querySelectorAll('[data-season-challenge]').forEach(button => button.addEventListener('click', () => {
     const challenge = SEASONAL_CHALLENGES[season.id][Number(button.dataset.seasonChallenge)];
@@ -613,6 +625,14 @@ function renderSeasonalDashboard() {
     if (chosen.has(challenge)) chosen.delete(challenge); else chosen.add(challenge);
     selectedSeasonalChallenges[season.id] = [...chosen];
     safeLocalStorageWrite(SEASON_CHALLENGE_STORAGE_KEY, JSON.stringify(selectedSeasonalChallenges));
+    renderSeasonalDashboard();
+  }));
+  dashboard.querySelectorAll('[data-season-complete]').forEach(input => input.addEventListener('change', () => {
+    const challenge = SEASONAL_CHALLENGES[season.id][Number(input.dataset.seasonComplete)];
+    const done = new Set(seasonalCompletions[season.id] || []);
+    if (input.checked) done.add(challenge); else done.delete(challenge);
+    seasonalCompletions[season.id] = [...done];
+    safeLocalStorageWrite(SEASON_COMPLETION_STORAGE_KEY, JSON.stringify(seasonalCompletions));
     renderSeasonalDashboard();
   }));
   dashboard.querySelector('[data-open-plan]')?.addEventListener('click', event => {
