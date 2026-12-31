@@ -21,3 +21,11 @@
 - Minden jeles naphoz saját, egységes Dreamy Pastel 3D, helyi, optimalizált, lehetőleg átlátszó WebP illusztráció tartozzon. Emléknapokon visszafogott, tiszteletteljes megjelenést használjunk.
 - A Wrapped mellett csak az aktuális jeles nap neve és illusztrációja jelenjen meg. Az azonos napra eső események legyenek lapozhatók. Üres állapotban a régió ne foglaljon helyet.
 - A jeles napok ne módosítsák a szezonális események működését, a fejléc ünnepi hátterét vagy a felhasználói adatokat.
+
+## Szezonális események a fejlécben
+- A fejléc prioritása az aktív szezonális esemény, majd a külön ünnepi fejléc, végül az aktuális vagy kézzel választott évszak.
+- Az aktív esemény teljes ideje alatt a saját háttere és fejlődő illusztrációja látható, az évszakváltástól és a kézi témától függetlenül. A teljesített esemény a hivatalos zárásig a fejlécben marad.
+- A célválasztás, teljesítés, előrehaladás és hátralévő idő a fejlécben jelenik meg. Külön eseménykártyát ne készítsünk.
+- A Wrapped és a jeles napok kártyája a fejlécen kívül marad. Az események időzítése és adatai a meglévő szabályok szerint működnek.
+- A fejléc legyen reszponzív, olvasható és billentyűzettel használható. A grafikai átmenetek tartsák tiszteletben a prefers-reduced-motion beállítást.
+

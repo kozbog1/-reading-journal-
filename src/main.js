@@ -538,25 +538,23 @@ function renderSeasonModeNote() {
 function renderSeasonalHero() {
   const hero = document.getElementById('seasonalHero');
   if (!hero) return;
-  const season = SEASONS[currentTheme] || SEASONS.winter;
   const today = getBudapestIsoDate();
-  const newYear = getNewYearHeader(today);
-  const christmas = getChristmasHeader(today);
-  const scheduledEvent = getSeasonEventForDate(today);
-  const winterEvent = scheduledEvent?.season === 'winter' && !readSeasonOverride();
-  const activeEvent = !readSeasonOverride() ? scheduledEvent : null;
-  const winter = (season.id === 'winter' || winterEvent) && !christmas && !newYear ? WINTER_HEADER : null;
-  const summer = season.id === 'summer' && !christmas && !newYear ? SUMMER_HEADER : null;
-  const spring = season.id === 'spring' && !christmas && !newYear ? SPRING_HEADER : null;
-  const autumn = season.id === 'autumn' && !christmas && !newYear && !winterEvent ? AUTUMN_HEADER : null;
+  const activeEvent = getSeasonEventForDate(today);
+  const season = SEASONS[activeEvent?.season || currentTheme] || SEASONS.winter;
+  const newYear = activeEvent ? null : getNewYearHeader(today);
+  const christmas = activeEvent ? null : getChristmasHeader(today);
+  const winter = season.id === 'winter' && !christmas && !newYear && !activeEvent ? WINTER_HEADER : null;
+  const summer = season.id === 'summer' && !christmas && !newYear && !activeEvent ? SUMMER_HEADER : null;
+  const spring = season.id === 'spring' && !christmas && !newYear && !activeEvent ? SPRING_HEADER : null;
+  const autumn = season.id === 'autumn' && !christmas && !newYear && !activeEvent ? AUTUMN_HEADER : null;
   hero.classList.toggle('new-year-hero', Boolean(newYear));
   hero.classList.toggle('christmas-hero', Boolean(christmas));
   hero.classList.toggle('winter-hero', Boolean(winter));
   hero.classList.toggle('summer-hero', Boolean(summer));
   hero.classList.toggle('spring-hero', Boolean(spring));
   hero.classList.toggle('autumn-hero', Boolean(autumn));
-  hero.classList.toggle('season-event-hero', Boolean(activeEvent) && !christmas && !newYear);
-  if (activeEvent && !christmas && !newYear) hero.dataset.eventSeason = activeEvent.season;
+  hero.classList.toggle('season-event-hero', Boolean(activeEvent));
+  if (activeEvent) hero.dataset.eventSeason = activeEvent.season;
   else delete hero.dataset.eventSeason;
   if (christmas) {
     hero.dataset.holiday = christmas.id;
@@ -566,8 +564,10 @@ function renderSeasonalHero() {
     delete hero.dataset.holidayTone;
   }
   hero.dataset.season = season.id;
+  renderHeroEvent(activeEvent, hero);
   const eyebrow = document.getElementById('seasonalEyebrow');
-  eyebrow.textContent = newYear ? String(newYear.year) : activeEvent ? getSeasonEventArt(activeEvent.season, 0).name : season.seasonName;
+  eyebrow.textContent = newYear ? String(newYear.year) : activeEvent ? '' : season.seasonName;
+  eyebrow.hidden = Boolean(activeEvent);
   document.getElementById('seasonalGreeting').textContent = 'Reading Journal';
   document.getElementById('seasonalPhrase').textContent = '';
   document.getElementById('seasonalPhrase').hidden = true;
@@ -581,6 +581,65 @@ function renderSeasonalHero() {
     winter: '<circle class="scene-sun" cx="242" cy="73" r="29"/><path class="scene-hill scene-hill-back" d="M0 189Q87 147 158 177T320 149V260H0Z"/><path class="scene-hill scene-hill-front" d="M0 216Q85 181 174 205T320 177V260H0Z"/><path class="scene-cottage" d="M192 206v-45l38-30 40 30v45z"/><path class="scene-roof" d="m183 164 47-37 50 37"/><rect class="scene-window" x="220" y="173" width="18" height="25" rx="3"/><path class="scene-snowflake" d="M77 98v28m-12-21 24 14m0-14-24 14"/><path class="scene-snowflake" d="M139 60v21m-9-16 18 11m0-11-18 11"/>'
   }[season.id];
   art.innerHTML = `<svg viewBox="0 0 320 260" class="seasonal-landscape" role="img" aria-label="${season.seasonName} tájkép"><defs><linearGradient id="seasonSky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${season.secondary}"/><stop offset="1" stop-color="${season.accent}"/></linearGradient></defs><rect x="0" y="0" width="320" height="260" rx="30" fill="url(#seasonSky)" opacity=".55"/>${seasonalDetails}<path class="scene-book" d="M99 201q26-13 51 2v38q-25-14-51-1zm51 2q24-15 51-2v39q-27-13-51 1z"/><path class="scene-book-lines" d="M109 214q16-6 28 1m-28 9q16-6 28 1m24-9q16-7 29-1m-29 10q16-7 29-1"/></svg>`;
+}
+
+function renderHeroEvent(event, hero) {
+  let panel = document.getElementById('heroEventPanel');
+  if (!event) { panel?.remove(); hero.querySelector('.hero-event-art')?.remove(); return; }
+  const season = event.season;
+  const completed = seasonalCompletions[season] || [];
+  const selected = (selectedSeasonalChallenges[season] || []).filter(item => SEASONAL_CHALLENGES[season].includes(item));
+  const count = selected.filter(item => completed.includes(item)).length;
+  const art = getSeasonEventArt(season, selected.length ? count / selected.length : 0);
+  const percent = Math.round(art.fraction * 100);
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'heroEventPanel';
+    panel.className = 'hero-event-panel';
+    hero.append(panel);
+  }
+  let artwork = hero.querySelector('.hero-event-art');
+  if (!artwork) {
+    artwork = document.createElement('div');
+    artwork.className = 'hero-event-art';
+    artwork.setAttribute('aria-hidden', 'true');
+    hero.prepend(artwork);
+  }
+  const artKey = season + ':' + percent;
+  if (artwork.dataset.key !== artKey) {
+    artwork.dataset.key = artKey;
+    artwork.innerHTML = art.layers.map(layer => `<img class="hero-event-layer ${layer.visible ? 'is-visible' : ''} ${layer.progressive ? 'is-reveal' : ''} ${layer.file === 'spring-crack' ? 'is-crack' : ''}" src="/season-events/${layer.file}.webp" alt="" style="--reveal:${Math.round(layer.reveal * 100)}%">`).join('');
+  }
+  panel.innerHTML = `<h2>${art.name}</h2>
+    <div class="season-event-progress" role="progressbar" aria-label="Teljesített célok" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${percent}%"></i></div>
+    <p>${count === selected.length && selected.length ? 'Teljesítve · ' : ''}${count} / ${selected.length} cél · ${percent}%</p>
+    <p>Hátralévő idő: ${event.daysRemaining} nap</p>
+    <div class="seasonal-prompts">${SEASONAL_CHALLENGES[season].map((challenge,index) => {
+      const chosen = selected.includes(challenge);
+      return `<div class="season-event-prompt"><button type="button" class="seasonal-prompt ${chosen ? 'selected' : ''}" data-season-challenge="${index}" aria-pressed="${chosen}">${escapeHtml(challenge)}</button>${chosen ? `<label class="season-event-complete"><input type="checkbox" data-season-complete="${index}" ${completed.includes(challenge) ? 'checked' : ''}> Teljesítettem</label>` : ''}</div>`;
+    }).join('')}</div>`;
+  panel.querySelectorAll('[data-season-challenge]').forEach(button => button.addEventListener('click', () => {
+    const index = Number(button.dataset.seasonChallenge);
+    const challenge = SEASONAL_CHALLENGES[season][index];
+    const chosen = new Set(selectedSeasonalChallenges[season] || []);
+    if (chosen.has(challenge)) chosen.delete(challenge); else chosen.add(challenge);
+    selectedSeasonalChallenges[season] = [...chosen];
+    recordSeasonalEventYear(season);
+    safeLocalStorageWrite(SEASON_CHALLENGE_STORAGE_KEY, JSON.stringify(selectedSeasonalChallenges));
+    renderHeroEvent(event, hero);
+    panel.querySelector('[data-season-challenge="' + index + '"]')?.focus();
+  }));
+  panel.querySelectorAll('[data-season-complete]').forEach(input => input.addEventListener('change', () => {
+    const index = Number(input.dataset.seasonComplete);
+    const challenge = SEASONAL_CHALLENGES[season][index];
+    const done = new Set(seasonalCompletions[season] || []);
+    if (input.checked) done.add(challenge); else done.delete(challenge);
+    seasonalCompletions[season] = [...done];
+    recordSeasonalEventYear(season);
+    safeLocalStorageWrite(SEASON_COMPLETION_STORAGE_KEY, JSON.stringify(seasonalCompletions));
+    renderHeroEvent(event, hero);
+    panel.querySelector('[data-season-complete="' + index + '"]')?.focus();
+  }));
 }
 
 function updateHomeFeatureRow() {
@@ -618,21 +677,11 @@ function renderSeasonalDashboard() {
   if (!dashboard) return;
   const today = getBudapestIsoDate();
   const event = getSeasonEventForDate(today);
-  const season = SEASONS[event?.season || currentTheme] || SEASONS.winter;
   dashboard.hidden = false;
   const currentReads = books.filter(book => book.status === 'olvasom');
   const recent = books.filter(book => book.status === 'elolvasva').slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 4);
   const year = Number(getBudapestIsoDate().slice(0, 4));
   const planned = books.filter(book => book.status === 'eves_terv' && Number(book.plannedYear) === year);
-  const completed = seasonalCompletions[season.id] || [];
-  const prompts = SEASONAL_CHALLENGES[season.id].map((challenge, index) => {
-    const selected = (selectedSeasonalChallenges[season.id] || []).includes(challenge);
-    return `<div class="season-event-prompt"><button type="button" class="seasonal-prompt ${selected ? 'selected' : ''}" data-season-challenge="${index}" aria-pressed="${selected}"><span aria-hidden="true">${selected ? '✓' : '✦'}</span>${escapeHtml(challenge)}</button>${selected ? `<label class="season-event-complete"><input type="checkbox" data-season-complete="${index}" ${completed.includes(challenge) ? 'checked' : ''}> Teljesítettem</label>` : ''}</div>`;
-  }).join('');
-  const selected = (selectedSeasonalChallenges[season.id] || []).filter(item => SEASONAL_CHALLENGES[season.id].includes(item));
-  const completedCount = selected.filter(item => completed.includes(item)).length;
-  const art = getSeasonEventArt(season.id, selected.length ? completedCount / selected.length : 0);
-  const eventArtwork = `<div class="season-event-art" style="--event-color:${art.color}" role="img" aria-label="${art.name} illusztráció, ${Math.round(art.fraction * 100)}%"><img class="season-event-base" src="/season-events/${season.id}-base.webp" alt="" loading="lazy" decoding="async">${art.layers.map(layer => `<img class="season-event-layer ${layer.visible ? 'is-visible' : ''} ${layer.progressive ? 'is-reveal' : ''}" src="/season-events/${layer.file}.webp" alt="" loading="lazy" decoding="async" style="--reveal:${Math.round(layer.reveal * 100)}%">`).join('')}</div>`;
   const bookThumb = (book, className = '') => book.coverUrl
     ? `<img class="${className}" src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)} borító" loading="lazy" decoding="async">`
     : `<span class="dashboard-cover-fallback ${className}">${escapeHtml((book.title || '?').slice(0, 1).toLocaleUpperCase('hu-HU'))}</span>`;
@@ -641,7 +690,6 @@ function renderSeasonalDashboard() {
       <article class="seasonal-summary-card reading-now-card"><div class="seasonal-card-heading"><span class="summary-card-icon" aria-hidden="true">★</span><div><p class="seasonal-card-label">MOST OLVASOM · ${currentReads.length} KÖNYV</p><h3>Éppen olvasott könyveid</h3></div></div>${currentReads.length ? `<div class="dashboard-current-books">${currentReads.map(book => { const progress = book.pages ? Math.max(0, Math.min(100, Math.round((Number(book.pagesRead) || 0) / book.pages * 100))) : 0; return `<div class="dashboard-current-book">${bookThumb(book)}<div><strong>${bookTitleButton(book)}</strong><small>${escapeHtml(book.author || 'Szerző nélkül')}</small><div class="reading-progress-track"><i style="width:${progress}%"></i></div><small>${progress}% ${book.pagesRead || 0}${book.pages ? ` / ${book.pages} oldal` : ' kész'}</small></div></div>`; }).join('')}</div>` : '<p class="seasonal-empty-copy">Válassz egy könyvet az olvasás folytatásához.</p>'}</article>
       <article class="seasonal-summary-card seasonal-goal-card"><div class="seasonal-card-heading"><span class="summary-card-icon" aria-hidden="true">★</span><div><p class="seasonal-card-label">ÉVES TERVED</p><h3>${year} olvasási célja</h3></div></div><strong class="seasonal-goal-count">${planned.length}</strong><p>${planned.length ? `könyv szerepel az idei tervedben.` : 'Még nincs könyv az idei tervedben.'}</p><a href="#planView" class="seasonal-card-link" data-open-plan>Az éves terv megnyitása →</a></article>
       <article class="seasonal-summary-card seasonal-recent-card"><div class="seasonal-card-heading"><span class="summary-card-icon" aria-hidden="true">★</span><div><h3>Legutóbb elolvasott könyvek</h3></div></div>${recent.length ? `<div class="dashboard-recent-books">${recent.map(book => `<div>${bookThumb(book)}<span>${bookTitleButton(book)}</span></div>`).join('')}</div>` : '<p class="seasonal-empty-copy">Nincs elolvasott könyv.</p>'}</article>
-      ${event ? `<article class="seasonal-summary-card seasonal-challenges-card season-event-card">${eventArtwork}<div class="seasonal-card-heading"><div><h3>${art.name}</h3></div></div><div class="season-event-progress" aria-label="Teljesített célok: ${completedCount} / ${selected.length}"><i style="width:${art.fraction * 100}%"></i></div><p class="seasonal-empty-copy">${completedCount === selected.length && selected.length ? 'Teljesítve · ' : ''}Teljesített célok: ${completedCount} / ${selected.length} · ${Math.round(art.fraction * 100)}%</p>${event.daysRemaining != null ? `<p class="seasonal-empty-copy">Hátralévő idő: ${event.daysRemaining} nap</p>` : ''}<div class="seasonal-prompts">${prompts}</div></article>` : ''}
       <div class="home-feature-row" id="homeFeatureRow" hidden>
       ${getActiveWrappedYear(getLocalIsoDate(new Date(), wrappedTimeZone)) != null ? `<article class="seasonal-summary-card wrapped-home-card"><div class="seasonal-card-heading"><span class="summary-card-icon" aria-hidden="true">★</span><div><h3>${getActiveWrappedYear(getLocalIsoDate(new Date(), wrappedTimeZone))} Wrapped</h3></div></div><button type="button" class="tab wrapped-home-tab" data-open-wrapped>Megnyitás →</button></article>` : ''}
       <div id="observanceHomeSlot" class="observance-home-slot" hidden></div>
@@ -649,24 +697,6 @@ function renderSeasonalDashboard() {
     </div>`;
   renderSeasonalDecoration();
   dashboard.querySelector('[data-open-wrapped]')?.addEventListener('click', () => openYearWrapped('wrapped'));
-  dashboard.querySelectorAll('[data-season-challenge]').forEach(button => button.addEventListener('click', () => {
-    const challenge = SEASONAL_CHALLENGES[season.id][Number(button.dataset.seasonChallenge)];
-    const chosen = new Set(selectedSeasonalChallenges[season.id] || []);
-    if (chosen.has(challenge)) chosen.delete(challenge); else chosen.add(challenge);
-    selectedSeasonalChallenges[season.id] = [...chosen];
-    recordSeasonalEventYear(season.id);
-    safeLocalStorageWrite(SEASON_CHALLENGE_STORAGE_KEY, JSON.stringify(selectedSeasonalChallenges));
-    renderSeasonalDashboard();
-  }));
-  dashboard.querySelectorAll('[data-season-complete]').forEach(input => input.addEventListener('change', () => {
-    const challenge = SEASONAL_CHALLENGES[season.id][Number(input.dataset.seasonComplete)];
-    const done = new Set(seasonalCompletions[season.id] || []);
-    if (input.checked) done.add(challenge); else done.delete(challenge);
-    seasonalCompletions[season.id] = [...done];
-    recordSeasonalEventYear(season.id);
-    safeLocalStorageWrite(SEASON_COMPLETION_STORAGE_KEY, JSON.stringify(seasonalCompletions));
-    renderSeasonalDashboard();
-  }));
   dashboard.querySelector('[data-open-plan]')?.addEventListener('click', event => {
     event.preventDefault();
     document.getElementById('toggleListBtn').click();
