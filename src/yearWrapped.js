@@ -220,7 +220,7 @@ export function buildWrappedSlides(metrics, previousMetrics = null, historyMetri
   slides.push({
     type: 'top', eyebrow: 'A TE TOP 5-ÖD', title: genreTop.length ? 'A műfajok, amik visszatértek' : 'Az olvasmányaid kedvencei',
     items: genreTop.length ? genreTop.map((item, index) => ({ title: item.name, value: `${item.books} könyv`, rank: index + 1 }))
-      : ratedBooks.map((book, index) => ({ title: book.title, value: `${book.rating} / 5`, rank: index + 1 })),
+      : ratedBooks.map((book, index) => ({ title: book.title, author: book.author, isBook: true, value: `${book.rating} / 5`, rank: index + 1 })),
     body: genreTop.length ? 'A könyveidhez rögzített műfajok gyakorisága alapján.' : ratedBooks.length ? 'A saját értékeléseid közül a legmagasabbak.' : 'Ehhez az évhez még nincs rögzített műfaj vagy értékelés.'
   });
   slides.push({
@@ -251,10 +251,10 @@ export function buildWrappedSlides(metrics, previousMetrics = null, historyMetri
     body: 'Az előző évhez tartozó megfelelő olvasási napló vagy befejezett könyvadat nélkül nem számolunk változást.'
   });
   const highlights = [
-    ...(metrics.topRatedBook ? [{ title: metrics.topRatedBook.title, value: `${metrics.topRatedBook.rating} / 5 · legmagasabb értékelés` }] : []),
+    ...(metrics.topRatedBook ? [{ title: metrics.topRatedBook.title, author: metrics.topRatedBook.author, isBook: true, value: `${metrics.topRatedBook.rating} / 5 · legmagasabb értékelés` }] : []),
     ...(metrics.bestReadingDay ? [{ title: metrics.bestReadingDay.date, value: `${metrics.bestReadingDay.pages} oldal · legerősebb nap` }] : []),
     ...(metrics.favoriteGenre ? [{ title: metrics.favoriteGenre.name, value: `${metrics.favoriteGenre.books} könyv · legtöbbször olvasott műfaj` }] : []),
-    ...((metrics.completedBooks || []).slice(-3).reverse().map(book => ({ title: book.title, value: `${book.date || ''}${book.author ? ` · ${book.author}` : ''}` })))
+    ...((metrics.completedBooks || []).slice(-3).reverse().map(book => ({ title: book.title, author: book.author, isBook: true, value: `${book.date || ''}${book.author ? ` · ${book.author}` : ''}` })))
   ].slice(0, 5);
   slides.push({ type: 'highlights', eyebrow: 'AZ ÉVED KIEMELKEDŐ PILLANATAI', title: 'Ami veled marad', items: highlights, body: highlights.length ? 'Könyvek és konkrét naplóbejegyzések az adott évből.' : 'Ehhez az évhez még nem tartozik külön dátummal ellátott kiemelés.' });
   slides.push({

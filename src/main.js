@@ -546,7 +546,8 @@ function renderSeasonalDecoration() {
     { match: /Szenteste/i, kind: 'ornaments', art: '<i>●</i><i>✦</i><i>●</i><i>✦</i>', label: 'ÜNNEPI FÉNYEK' },
     { match: /^Karácsony$/i, kind: 'tree', art: '<i>✦</i><b>🎄</b><i>✧</i>', label: 'KARÁCSONY' },
     { match: /Karácsony másnapja/i, kind: 'bells', art: '<i>🔔</i><i>✨</i><i>🔔</i>', label: 'ÜNNEPI CSILLOGÁS' },
-    { match: /Szilveszter|Újév/i, kind: 'new-year', art: '<i>✦</i><i>🎉</i><i>✧</i><i>🥂</i>', label: 'ÚJ ÉV, ÚJ TÖRTÉNETEK' },
+    { match: /Szilveszter/i, kind: 'new-year-eve', art: '<span class="holiday-firework"><i></i></span><span class="holiday-firework"><i></i></span><span class="holiday-firework"><i></i></span>', label: '{year} · ÚJ FEJEZET VÁR' },
+    { match: /Újév/i, kind: 'new-year-day', art: '<span class="holiday-firework"><i></i></span><span class="holiday-firework"><i></i></span><span class="holiday-firework"><i></i></span>', label: '{year} · BOLDOG ÚJ ÉVET' },
     { match: /Húsvét|Nagypéntek/i, kind: 'easter', art: '<i>🌷</i><b>🐇</b><i>🥚</i>', label: 'TAVASZI ÜNNEP' },
     { match: /Valentin/i, kind: 'hearts', art: '<i>♡</i><b>♥</b><i>♡</i>', label: 'SZÍVBŐL OLVASVA' },
     { match: /Halloween/i, kind: 'halloween', art: '<i>🦇</i><b>🎃</b><i>🦇</i>', label: 'BORZONGATÓ OLVASMÁNYOK' },
@@ -561,8 +562,10 @@ function renderSeasonalDecoration() {
     { match: /Nemzeti ünnep|Szent István/i, kind: 'national', art: '<i>✦</i><b>🇭🇺</b><i>✦</i>', label: 'MAGYAR ÜNNEP' }
   ];
   const design = designs.find(item => item.match.test(title)) || { kind: 'celebration', art: '<i>✧</i><b>✦</b><i>✧</i>', label: 'MAI ÜNNEP · VILÁGNAP' };
+  const displayYear = title === 'Szilveszter' ? Number(date.slice(0, 4)) + 1 : Number(date.slice(0, 4));
+  const designLabel = design.label.replace('{year}', String(displayYear));
   container.dataset.decoration = design.kind;
-  container.innerHTML = `<div class="holiday-feature-art" aria-hidden="true">${design.art}</div><div class="holiday-feature-copy"><span>${design.label}</span><strong>${escapeHtml(title)}</strong><small>${escapeHtml(event.description)}</small></div><span class="holiday-feature-spark" aria-hidden="true">✦</span>`;
+  container.innerHTML = `<div class="holiday-feature-art" aria-hidden="true">${design.art}</div><div class="holiday-feature-copy"><span>${designLabel}</span><strong>${escapeHtml(title === 'Szilveszter' ? `Szilveszter · ${displayYear}` : title === 'Újév' ? `Boldog új évet, ${displayYear}!` : title)}</strong><small>${escapeHtml(event.description)}</small></div><span class="holiday-feature-spark" aria-hidden="true">✦</span>`;
   container.hidden = false;
 }
 
@@ -583,9 +586,9 @@ function renderSeasonalDashboard() {
     : `<span class="dashboard-cover-fallback ${className}">${escapeHtml((book.title || '?').slice(0, 1).toLocaleUpperCase('hu-HU'))}</span>`;
   dashboard.innerHTML = `
     <div class="seasonal-dashboard-grid">
-      <article class="seasonal-summary-card reading-now-card"><div class="seasonal-card-heading"><span class="summary-card-icon">◒</span><div><p class="seasonal-card-label">MOST OLVASOM · ${currentReads.length} KÖNYV</p><h3>Éppen olvasott könyveid</h3></div></div>${currentReads.length ? `<div class="dashboard-current-books">${currentReads.map(book => { const progress = book.pages ? Math.max(0, Math.min(100, Math.round((Number(book.pagesRead) || 0) / book.pages * 100))) : 0; return `<div class="dashboard-current-book">${bookThumb(book)}<div><strong>${escapeHtml(book.title)}</strong><small>${escapeHtml(book.author || 'Szerző nélkül')}</small><div class="reading-progress-track"><i style="width:${progress}%"></i></div><small>${progress}% ${book.pagesRead || 0}${book.pages ? ` / ${book.pages} oldal` : ' kész'}</small></div></div>`; }).join('')}</div>` : '<p class="seasonal-empty-copy">Válassz egy könyvet az olvasás folytatásához.</p>'}</article>
+      <article class="seasonal-summary-card reading-now-card"><div class="seasonal-card-heading"><span class="summary-card-icon">◒</span><div><p class="seasonal-card-label">MOST OLVASOM · ${currentReads.length} KÖNYV</p><h3>Éppen olvasott könyveid</h3></div></div>${currentReads.length ? `<div class="dashboard-current-books">${currentReads.map(book => { const progress = book.pages ? Math.max(0, Math.min(100, Math.round((Number(book.pagesRead) || 0) / book.pages * 100))) : 0; return `<div class="dashboard-current-book">${bookThumb(book)}<div><strong>${bookTitleButton(book)}</strong><small>${escapeHtml(book.author || 'Szerző nélkül')}</small><div class="reading-progress-track"><i style="width:${progress}%"></i></div><small>${progress}% ${book.pagesRead || 0}${book.pages ? ` / ${book.pages} oldal` : ' kész'}</small></div></div>`; }).join('')}</div>` : '<p class="seasonal-empty-copy">Válassz egy könyvet az olvasás folytatásához.</p>'}</article>
       <article class="seasonal-summary-card seasonal-goal-card"><div class="seasonal-card-heading"><span class="summary-card-icon">⌖</span><div><p class="seasonal-card-label">ÉVES TERVED</p><h3>${year} olvasási célja</h3></div></div><strong class="seasonal-goal-count">${planned.length}</strong><p>${planned.length ? `könyv szerepel az idei tervedben.` : 'Még nincs könyv az idei tervedben.'}</p><a href="#planView" class="seasonal-card-link" data-open-plan>Az éves terv megnyitása →</a></article>
-      <article class="seasonal-summary-card seasonal-recent-card"><div class="seasonal-card-heading"><span class="summary-card-icon">✧</span><div><p class="seasonal-card-label">LEGUTÓBB BEFEJEZETT</p><h3>Friss történetek</h3></div></div>${recent.length ? `<div class="dashboard-recent-books">${recent.map(book => `<div>${bookThumb(book)}<span>${escapeHtml(book.title)}</span></div>`).join('')}</div>` : '<p class="seasonal-empty-copy">Az első befejezett könyv itt fog megjelenni.</p>'}</article>
+      <article class="seasonal-summary-card seasonal-recent-card"><div class="seasonal-card-heading"><span class="summary-card-icon">✧</span><div><p class="seasonal-card-label">LEGUTÓBB BEFEJEZETT</p><h3>Friss történetek</h3></div></div>${recent.length ? `<div class="dashboard-recent-books">${recent.map(book => `<div>${bookThumb(book)}<span>${bookTitleButton(book)}</span></div>`).join('')}</div>` : '<p class="seasonal-empty-copy">Az első befejezett könyv itt fog megjelenni.</p>'}</article>
       <article class="seasonal-summary-card seasonal-challenges-card"><div class="seasonal-card-heading"><span class="summary-card-icon">☼</span><div><p class="seasonal-card-label">ÉVSZAKI ÖTLETEK</p><h3>${season.seasonName} olvasási kihívásai</h3></div></div><p class="seasonal-empty-copy">Válassz egyet, ha kedved tartja. Ezek nem módosítják a meglévő kihívásaidat.</p><div class="seasonal-prompts">${prompts}</div></article>
     </div>`;
   dashboard.querySelectorAll('[data-season-challenge]').forEach(button => button.addEventListener('click', () => {
@@ -916,6 +919,28 @@ function startEditBook(id) {
   document.getElementById('cancelEditBtn').style.display = 'inline-block';
   document.querySelector('.add-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+function bookTitleButton(book) {
+  const id = book.id || book.bookId;
+  if (!id) return escapeHtml(book.title);
+  return `<button type="button" class="book-title-link" data-open-book="${escapeHtml(String(id))}">${escapeHtml(book.title)}</button>`;
+}
+function findCurrentBook(title, author = '') {
+  const normalize = value => String(value || '').trim().toLocaleLowerCase('hu-HU').replace(/\s+/g, ' ');
+  const matches = books.filter(book => normalize(book.title) === normalize(title) && (!author || normalize(book.author) === normalize(author)));
+  return matches.length === 1 ? matches[0] : null;
+}
+function wrappedBookTitle(title, author = '') {
+  const book = findCurrentBook(title, author);
+  return book ? bookTitleButton(book) : escapeHtml(title);
+}
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-open-book]');
+  if (!button) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (button.closest('#yearWrappedScreen')) closeYearWrapped();
+  startEditBook(button.dataset.openBook);
+});
 document.getElementById('cancelEditBtn').addEventListener('click', resetAddForm);
 
 async function addBook() {
@@ -1281,7 +1306,7 @@ function renderShelf() {
       <div class="shelf-stars">${stars}</div>
       <div class="shelf-series-tags">${seriesTags}</div>
       <div class="shelf-cover" style="${!b.coverUrl ? `background:${spineColor(b.id)};` : ''}">${cover}</div>
-      <div class="shelf-book-title" data-edit-id="${b.id}">${escapeHtml(b.title)}</div>
+      <div class="shelf-book-title">${bookTitleButton(b)}</div>
       <div class="shelf-book-author${b.author ? '' : ' is-empty'}">${b.author ? escapeHtml(b.author) : '&nbsp;'}</div>
     </div>`;
   };
@@ -1387,7 +1412,7 @@ function renderList() {
       <div class="book-main">
         <div class="book-top">
           <div>
-            <span class="book-title" data-edit-id="${b.id}">${escapeHtml(b.title)}</span>
+            <span class="book-title">${bookTitleButton(b)}</span>
             ${b.author ? `<span class="book-author"> — ${escapeHtml(b.author)}</span>` : ''}
           </div>
           <span class="status-pill">${statusLabels[b.status] || b.status}</span>
@@ -1453,10 +1478,10 @@ function renderPlanView() {
       const monthNum = idx + 1;
       const monthBooks = yearBooks.filter(b => b.plannedMonth === monthNum);
       const totalPages = monthBooks.reduce((s, b) => s + (b.pages || 0), 0);
-      const bookItems = monthBooks.map(b => `<label class="plan-book-item${b.status === 'elolvasva' ? ' is-read' : ''}">
+      const bookItems = monthBooks.map(b => `<div class="plan-book-item${b.status === 'elolvasva' ? ' is-read' : ''}">
         <input class="plan-book-complete" type="checkbox" data-plan-book-id="${escapeHtml(b.id)}" ${b.status === 'elolvasva' ? 'checked' : ''} aria-label="${b.status === 'elolvasva' ? 'Olvasottként jelölés visszavonása' : 'Könyv olvasottként jelölése'}">
-        <span>${escapeHtml(b.title)}${b.author ? ` <span class="pb-author">— ${escapeHtml(b.author)}</span>` : ''}</span>
-      </label>`).join('');
+        <span>${bookTitleButton(b)}${b.author ? ` <span class="pb-author">— ${escapeHtml(b.author)}</span>` : ''}</span>
+      </div>`).join('');
       return `
       <div class="plan-month">
         <div class="plan-month-header">
@@ -1644,14 +1669,13 @@ function wrappedCurrentRows() {
 function wrappedMetricsWithCurrentCovers(metrics) {
   if (!metrics?.completedBooks?.length) return metrics;
   const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('hu-HU').replace(/\s+/g, ' ');
-  const readBooks = books.filter(book => book.status === 'elolvasva' && book.coverUrl);
+  const readBooks = books.filter(book => book.status === 'elolvasva');
   return {
     ...metrics,
     completedBooks: metrics.completedBooks.map(snapshot => {
-      if (snapshot.coverUrl) return snapshot;
       const candidates = readBooks.filter(book => normalize(book.title) === normalize(snapshot.title) && normalize(book.author) === normalize(snapshot.author));
       const match = candidates.find(book => !snapshot.date || String(book.date || '').slice(0, 10) === String(snapshot.date).slice(0, 10)) || candidates[0];
-      return match ? { ...snapshot, coverUrl: match.coverUrl } : snapshot;
+      return match ? { ...snapshot, bookId: match.id, coverUrl: snapshot.coverUrl || match.coverUrl } : snapshot;
     })
   };
 }
@@ -1794,8 +1818,8 @@ function showWrappedSlides(metrics, year, archived = false, previousMetrics = nu
     const metricCards = (slide.metrics || []).map(metric => `<div class="wrapped-stat"><strong>${wrappedNumber(metric.value)}</strong><span>${escapeHtml(metric.label)}</span></div>`).join('');
     const monthlyMax = Math.max(1, ...(slide.monthly || []).map(item => item.pages || item.books || item.minutes || 0));
     const monthly = slide.monthly ? `<div class="wrapped-month-grid wrapped-month-chart" role="img" aria-label="Havi olvasási aktivitás">${slide.monthly.map(item => { const amount = item.pages || item.books || item.minutes || 0; const unit = item.pages ? 'oldal' : item.books ? 'könyv' : item.minutes ? 'perc' : 'adat nélkül'; return `<div title="${MONTH_NAMES[item.month - 1]}: ${wrappedNumber(amount)} ${unit}"><span>${MONTH_NAMES[item.month - 1].slice(0, 3)}</span><i style="--month-height:${Math.max(amount ? 8 : 2, amount / monthlyMax * 100)}%"></i><strong>${amount ? wrappedNumber(amount) : '—'}</strong><small>${item.days ? `${wrappedNumber(item.days)} nap` : unit}</small></div>`; }).join('')}</div>` : '';
-    const items = slide.items?.length ? `<ol class="wrapped-story-list">${slide.items.map(item => `<li>${item.rank ? `<b class="wrapped-rank">${item.rank}</b>` : '<i class="wrapped-list-mark">✦</i>'}<span>${escapeHtml(item.title || String(item))}</span>${item.value ? `<small>${escapeHtml(item.value)}</small>` : ''}</li>`).join('')}</ol>` : '';
-    const bookShelf = slide.type === 'bookshelf' && slide.books?.length ? `<div class="wrapped-bookshelf-scroll"><div class="wrapped-bookshelf">${Array.from({ length: Math.ceil(slide.books.length / 4) }, (_, rowIndex) => `<div class="wrapped-bookshelf-row">${slide.books.slice(rowIndex * 4, rowIndex * 4 + 4).map(book => `<article class="wrapped-shelf-book" title="${escapeHtml(`${book.title}${book.author ? ` · ${book.author}` : ''}`)}"><div class="wrapped-shelf-cover">${book.coverUrl ? `<img src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)} borító" loading="lazy" decoding="async">` : `<span>${escapeHtml(book.title)}</span>`}</div><div class="wrapped-shelf-caption"><strong>${escapeHtml(book.title)}</strong>${book.author ? `<small>${escapeHtml(book.author)}</small>` : ''}</div></article>`).join('')}</div>`).join('')}</div></div>` : '';
+    const items = slide.items?.length ? `<ol class="wrapped-story-list">${slide.items.map(item => `<li>${item.rank ? `<b class="wrapped-rank">${item.rank}</b>` : '<i class="wrapped-list-mark">✦</i>'}<span>${item.isBook ? wrappedBookTitle(item.title, item.author) : escapeHtml(item.title || String(item))}</span>${item.value ? `<small>${escapeHtml(item.value)}</small>` : ''}</li>`).join('')}</ol>` : '';
+    const bookShelf = slide.type === 'bookshelf' && slide.books?.length ? `<div class="wrapped-bookshelf-scroll"><div class="wrapped-bookshelf">${Array.from({ length: Math.ceil(slide.books.length / 4) }, (_, rowIndex) => `<div class="wrapped-bookshelf-row">${slide.books.slice(rowIndex * 4, rowIndex * 4 + 4).map(book => `<article class="wrapped-shelf-book" title="${escapeHtml(`${book.title}${book.author ? ` · ${book.author}` : ''}`)}"><div class="wrapped-shelf-cover">${book.coverUrl ? `<img src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)} borító" loading="lazy" decoding="async">` : `<span>${escapeHtml(book.title)}</span>`}</div><div class="wrapped-shelf-caption"><strong>${bookTitleButton(book)}</strong>${book.author ? `<small>${escapeHtml(book.author)}</small>` : ''}</div></article>`).join('')}</div>`).join('')}</div></div>` : '';
     const personality = slide.type === 'personality' ? '<div class="wrapped-personality-mark" aria-hidden="true">✦</div>' : '';
     const yearMark = slide.type === 'cover' ? `<div class="wrapped-year-mark">${escapeHtml(String(slide.year || year))}</div>` : '';
     screen.innerHTML = `<div class="wrapped-story" data-wrapped-year="${Number(year)}" data-slide-type="${slide.type}" style="${paletteStyle}"><div class="wrapped-progress">${wrappedSlides.map((_, index) => `<span class="${index <= wrappedSlideIndex ? 'done' : ''}"></span>`).join('')}</div><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><div class="wrapped-story-content">${yearMark}${personality}<p class="wrapped-eyebrow">${escapeHtml(slide.eyebrow || String(year))}${archived ? ' · ARCHÍVUM' : ''}</p><h2>${escapeHtml(slide.title || '')}</h2>${slide.body ? `<p class="wrapped-story-body">${escapeHtml(slide.body)}</p>` : ''}${metricCards ? `<div class="wrapped-stats">${metricCards}</div>` : ''}${monthly}${items}${bookShelf}${slide.highlight ? `<p class="wrapped-highlight">${escapeHtml(slide.highlight)}</p>` : ''}</div><div class="wrapped-controls"><button type="button" class="wrapped-prev" ${wrappedSlideIndex === 0 ? 'disabled' : ''}>← Előző</button><span>${wrappedSlideIndex + 1} / ${wrappedSlides.length}</span><button type="button" class="wrapped-next">${wrappedSlideIndex === wrappedSlides.length - 1 ? 'Vége' : wrappedSlideIndex === 0 ? 'Kezdés →' : 'Tovább →'}</button></div><div class="wrapped-actions">${slide.restart ? '<button type="button" class="wrapped-restart">Újrakezdés</button>' : ''}<button type="button" class="wrapped-nav-link" data-wrapped-mode="wrapped_archive">Archívum</button><button type="button" class="wrapped-nav-link" data-wrapped-mode="wrapped_compare">Évek összehasonlítása</button><button type="button" class="wrapped-export">Kép mentése</button><button type="button" class="wrapped-share">Megosztás</button></div></div>`;
@@ -1971,7 +1995,7 @@ function renderChallengeCard(ch) {
       <select class="challenge-pick-select" data-pick-challenge="${ch.key}">
         <option value="">— válassz könyvet —</option>
         ${tbrBooks.map(b => `<option value="${b.id}" ${b.id === selected ? 'selected' : ''}>${escapeHtml(b.title)}</option>`).join('')}
-      </select>`;
+      </select>${selected && tbrBooks.some(book => book.id === selected) ? `<div class="challenge-selected-book">${bookTitleButton(tbrBooks.find(book => book.id === selected))}</div>` : ''}`;
   }
 
   let genrePickHtml = '';
@@ -1983,13 +2007,13 @@ function renderChallengeCard(ch) {
         ${pickableBooks.length === 0
           ? '<div style="opacity:0.6;">Nincs még könyved a naplóban.</div>'
           : pickableBooks.map(b => `
-            <label>
-              <input type="checkbox" data-genre-pick="${ch.key}" data-book-id="${b.id}" ${selectedIds.includes(b.id) ? 'checked' : ''}>
-              ${escapeHtml(b.title)}
+            <div class="challenge-book-pick-row">
+              <input type="checkbox" aria-label="${escapeHtml(b.title)} kiválasztása" data-genre-pick="${ch.key}" data-book-id="${b.id}" ${selectedIds.includes(b.id) ? 'checked' : ''}>
+              ${bookTitleButton(b)}
               <span style="opacity:0.6;">
                 (${statusLabels[b.status] || b.status}${b.status === 'elolvasva' ? '' : ' — még nincs elolvasva'})
               </span>
-            </label>`).join('')}
+            </div>`).join('')}
       </div>`;
   }
 
