@@ -1185,3 +1185,10 @@ header{min-height:176px;padding-top:24px}
   box-sizing:border-box
 }
 #yearWrappedScreen .wrapped-month-chart>div>span{color:#514568!important}
+
+/* Readable captions on the dark Wrapped bookshelves. */
+#yearWrappedScreen .wrapped-bookshelf-row .wrapped-shelf-caption,
+#yearWrappedScreen .wrapped-bookshelf-row .wrapped-shelf-caption .book-title-link,
+#yearWrappedScreen .wrapped-bookshelf-row .wrapped-shelf-caption strong{color:#fff8f2!important}
+#yearWrappedScreen .wrapped-bookshelf-row .wrapped-shelf-caption small{color:#e6d9f5!important;opacity:1}
+#yearWrappedScreen .wrapped-bookshelf-row .wrapped-shelf-caption{text-shadow:0 1px 3px rgba(20,12,30,.8)}
