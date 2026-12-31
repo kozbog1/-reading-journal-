@@ -73,7 +73,7 @@
 
 <div class="wrap">
 
-  <div class="theme-picker-vertical" id="themePicker"></div>
+  <button type="button" class="settings-open-btn" id="settingsOpenBtn" aria-haspopup="dialog">⚙ Beállítások</button>
 
   <header>
     <div>
@@ -81,6 +81,21 @@
     </div>
     <div class="date-today" id="todayDate"></div>
   </header>
+
+  <section class="seasonal-hero" id="seasonalHero" aria-labelledby="seasonalGreeting">
+    <div class="seasonal-hero-copy">
+      <p class="seasonal-eyebrow" id="seasonalEyebrow"></p>
+      <h2 id="seasonalGreeting">Szia, olvasó!</h2>
+      <p id="seasonalPhrase"></p>
+      <span class="seasonal-status" id="seasonalStatus"></span>
+    </div>
+    <div class="seasonal-hero-art" id="seasonalHeroArt" aria-hidden="true"></div>
+    <span class="seasonal-spark seasonal-spark-one" aria-hidden="true">✦</span>
+    <span class="seasonal-spark seasonal-spark-two" aria-hidden="true">✧</span>
+  </section>
+
+  <div id="todaySpecialEvent" class="today-special-event" hidden></div>
+  <section class="seasonal-dashboard" id="seasonalDashboard" aria-label="Olvasási áttekintés"></section>
 
 <div class="stats-year-row">
     <div class="stats-year-select-wrap">
@@ -277,6 +292,28 @@
       </div>
     </div>
   </div>
+
+<div class="settings-modal" id="settingsModal" hidden>
+  <div class="settings-backdrop" data-settings-close></div>
+  <section class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <button type="button" class="settings-close" data-settings-close aria-label="Beállítások bezárása">×</button>
+    <p class="seasonal-eyebrow">A SAJÁT OLVASÓVILÁGOD</p>
+    <h2 id="settingsTitle">Megjelenés és jeles napok</h2>
+    <p class="settings-explanation" id="seasonalModeNote"></p>
+    <fieldset class="season-settings-fieldset">
+      <legend>Évszakos téma</legend>
+      <div class="season-theme-options" id="seasonThemeOptions"></div>
+    </fieldset>
+    <button type="button" class="settings-reset-btn" id="seasonResetBtn">Vissza az automatikus évszakhoz</button>
+    <fieldset class="event-settings-fieldset">
+      <legend>Jeles napok megjelenítése</legend>
+      <label><input type="checkbox" data-event-preference="holidays" checked> Magyar ünnepnapok</label>
+      <label><input type="checkbox" data-event-preference="worldDays" checked> Nemzetközi világnapok</label>
+      <label><input type="checkbox" data-event-preference="special" checked> Különleges alkalmak</label>
+    </fieldset>
+    <p class="settings-explanation">Az évszak automatikusan, budapesti helyi dátum alapján vált. A kézi választás a következő évszak kezdetéig marad aktív.</p>
+  </section>
+</div>
 
 </div>
 

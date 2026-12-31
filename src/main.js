@@ -7,6 +7,12 @@ import { importFromJson } from './services/importService.js';
 import * as challengeService from './services/challengeService.js';
 import * as yearWrappedService from './services/yearWrappedService.js';
 import { buildYearWrappedMetrics, buildWrappedSlides, compareWrappedMetric, getActiveWrappedYear, getLocalIsoDate, getWrappedArchiveYears, hasWrappedMetric } from './yearWrapped.js';
+import { getBudapestIsoDate, getNextSeasonChangeDate, getSeasonForDate, resolveSeason, SEASONS, SEASONAL_CHALLENGES } from './seasonal.js';
+import { DEFAULT_EVENT_PREFERENCES, EVENT_CATEGORIES, getEventsForDate, getEventsForMonth } from './seasonalEvents.js';
+
+const SEASON_OVERRIDE_STORAGE_KEY = 'reading-journal-season-override-v1';
+const EVENT_PREFERENCES_STORAGE_KEY = 'reading-journal-event-preferences-v1';
+const SEASON_CHALLENGE_STORAGE_KEY = 'reading-journal-season-challenges-v1';
 
 /* ============================================================
    TOAST (egyszeru visszajelzes sikeres/sikertelen mentesekhez)
@@ -54,6 +60,8 @@ let wrappedThemeYear = null;
 let wrappedTouchStartX = null;
 let wrappedTouchStartY = null;
 let selectedComparisonYears = [];
+let eventPreferences = loadEventPreferences();
+let selectedSeasonalChallenges = loadSeasonalChallengeSelections();
 
 const statusLabels = { meglévő: 'Meglévő', olvasom: 'Olvasom', elolvasva: 'Elolvasva', tervezem: 'Tervezem', eves_terv: 'Éves terv', kivansaglista: 'Kívánságlista' };
 function storedStatusFromSelection(selection) {
@@ -365,13 +373,37 @@ function pickIcon(text) {
 }
 
 /* ============ THEME ============ */
-const themes = [
-  { id: 't7', name: 'Szilva', text: '#f4edf7', accent: '#ff9e00', activity: '#ff9e00', onAccent: '#202817', base: '#240046' },
-  { id: 't3', name: 'Indigó', text: '#f7f7ff', accent: '#ffafcc', activity: '#ffafcc', onAccent: '#30152a', base: '#03045e' },
-  { id: 't4', name: 'Világos', text: '#25243a', accent: '#03045e', activity: '#333333', onAccent: '#ffffff', base: '#f7f7f7' },
-  { id: 't8', name: 'Éjkék', text: '#f7f7f7', accent: '#e85d04', activity: '#e85d04', onAccent: '#03071e', base: '#03071e' }
-];
-let currentTheme = 't4';
+const themes = Object.values(SEASONS).map(season => ({
+  id: season.id, name: season.seasonName, text: season.text, accent: season.primary,
+  primary: season.primary, secondary: season.secondary, activity: season.primary, onAccent: season.text, base: season.base
+}));
+let currentTheme = resolveSeason(getBudapestIsoDate(), readSeasonOverride());
+
+function safeLocalStorageRead(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function safeLocalStorageWrite(key, value) {
+  try { localStorage.setItem(key, value); } catch (error) { console.warn('A helyi beállítást nem sikerült elmenteni.', error); }
+}
+function readSeasonOverride() {
+  try {
+    const stored = JSON.parse(safeLocalStorageRead(SEASON_OVERRIDE_STORAGE_KEY) || 'null');
+    if (!stored || !SEASONS[stored.season]) return null;
+    if (getBudapestIsoDate() >= stored.expiresAt) {
+      localStorage.removeItem(SEASON_OVERRIDE_STORAGE_KEY);
+      return null;
+    }
+    return stored;
+  } catch { return null; }
+}
+function loadEventPreferences() {
+  try { return { ...DEFAULT_EVENT_PREFERENCES, ...JSON.parse(safeLocalStorageRead(EVENT_PREFERENCES_STORAGE_KEY) || '{}') }; }
+  catch { return { ...DEFAULT_EVENT_PREFERENCES }; }
+}
+function loadSeasonalChallengeSelections() {
+  try { return JSON.parse(safeLocalStorageRead(SEASON_CHALLENGE_STORAGE_KEY) || '{}') || {}; }
+  catch { return {}; }
+}
 
 function hexToRgb(hex) {
   hex = hex.replace('#', '');
@@ -392,29 +424,27 @@ function applyTheme(themeId) {
   currentTheme = theme.id;
   const root = document.documentElement.style;
   document.body.dataset.theme = theme.id;
-  const pageWallpaper = {
-    t3: "url('/galaxy-bg.webp')",
-    t4: "url('/monochrome-bg.webp')",
-    t7: "url('/neon-stars-bg.webp')",
-    t8: "url('/halloween-bg.webp')"
-  }[theme.id] || 'none';
-  root.setProperty('--page-wallpaper', pageWallpaper);
+  document.body.dataset.season = theme.id;
+  root.setProperty('--page-wallpaper', 'none');
 
   root.setProperty('--paper', theme.base);
   root.setProperty('--paper-dark', mix(theme.base, theme.text, 0.12));
-  root.setProperty('--ink', theme.accent);
-  root.setProperty('--ink-soft', theme.accent);
+  root.setProperty('--ink', theme.text);
+  root.setProperty('--ink-soft', mix(theme.text, theme.base, 0.24));
   root.setProperty('--accent', theme.accent);
   root.setProperty('--on-accent', theme.onAccent);
+  root.setProperty('--season-primary', theme.accent);
+  root.setProperty('--season-secondary', theme.secondary);
+  root.setProperty('--season-accent', SEASONS[theme.id].accent);
   root.setProperty('--accent-soft', mix(theme.base, theme.accent, 0.18));
-  root.setProperty('--surface', mix(theme.base, theme.text, 0.045));
-  root.setProperty('--surface-raised', mix(theme.base, theme.text, 0.085));
+  root.setProperty('--surface', mix(theme.base, theme.text, 0.025));
+  root.setProperty('--surface-raised', mix(theme.base, theme.primary, 0.09));
   root.setProperty('--border-color', `rgba(${hexToRgb(theme.text).r},${hexToRgb(theme.text).g},${hexToRgb(theme.text).b},0.16)`);
   root.setProperty('--burgundy', theme.accent);
   root.setProperty('--burgundy-deep', theme.accent);
   root.setProperty('--gold', theme.accent);
   root.setProperty('--gold-bright', theme.accent);
-  root.setProperty('--forest', theme.accent);
+  root.setProperty('--forest', theme.primary);
 
   const inkRgb = hexToRgb(theme.text);
   const c = `${inkRgb.r},${inkRgb.g},${inkRgb.b}`;
@@ -432,41 +462,148 @@ function applyTheme(themeId) {
   document.querySelectorAll('.swatch').forEach(s => {
     s.classList.toggle('active', s.dataset.theme === theme.id);
   });
+  document.querySelectorAll('.season-theme-choice').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.theme === theme.id)));
+  renderSeasonModeNote();
   render();
 }
 
-function renderThemePicker() {
-  const picker = document.getElementById('themePicker');
-  picker.innerHTML = themes.map(t =>
-    `<button class="swatch ${t.id === currentTheme ? 'active' : ''}" data-theme="${t.id}" style="background:${t.base}; --sw-text:${t.accent};" aria-label="${t.name} téma: ${t.base}" title="${t.name}"></button>`
-  ).join('');
-  picker.querySelectorAll('.swatch').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      applyTheme(btn.dataset.theme);
-      if (!currentUser) return;
-      try {
-        await supabase.from('profiles').update({ theme_id: currentTheme }).eq('id', currentUser.id);
-      } catch (e) {
-        console.error(e);
-        showToast('Nem sikerült elmenteni a szín beállítást.', 'error');
-      }
-    });
-  });
+function renderSeasonThemeOptions() {
+  const picker = document.getElementById('seasonThemeOptions');
+  if (!picker) return;
+  picker.innerHTML = themes.map(theme => `<button type="button" class="season-theme-choice" data-theme="${theme.id}" aria-pressed="${theme.id === currentTheme}" style="--preview-base:${theme.base};--preview-primary:${theme.primary};--preview-secondary:${theme.secondary};--preview-accent:${theme.secondary}"><span class="season-theme-swatches"><i></i><i></i><i></i></span><strong>${theme.name}</strong><small>${theme.base} · ${theme.primary}</small></button>`).join('');
+  picker.querySelectorAll('.season-theme-choice').forEach(button => button.addEventListener('click', () => setManualSeason(button.dataset.theme)));
+  renderSeasonModeNote();
 }
 
 async function loadThemeFromProfile() {
   if (currentUser) {
     try {
-      const { data, error } = await supabase.from('profiles').select('theme_id, bingo_completed').eq('id', currentUser.id).single();
+      const { data, error } = await supabase.from('profiles').select('bingo_completed').eq('id', currentUser.id).single();
       if (!error && data) {
-        if (data.theme_id) currentTheme = data.theme_id;
         if (Array.isArray(data.bingo_completed)) bingoCompleted = data.bingo_completed;
       }
     } catch (e) { /* marad az alapertelmezett */ }
   }
-  renderThemePicker();
+  currentTheme = resolveSeason(getBudapestIsoDate(), readSeasonOverride());
+  renderSeasonThemeOptions();
   applyTheme(currentTheme);
 }
+
+function setManualSeason(seasonId) {
+  if (!SEASONS[seasonId]) return;
+  const date = getBudapestIsoDate();
+  safeLocalStorageWrite(SEASON_OVERRIDE_STORAGE_KEY, JSON.stringify({ season: seasonId, expiresAt: getNextSeasonChangeDate(date) }));
+  applyTheme(seasonId);
+  renderSeasonThemeOptions();
+  showToast(`${SEASONS[seasonId].seasonName} téma bekapcsolva a következő évszakváltásig.`, 'success');
+}
+
+function resetSeasonToAutomatic() {
+  try { localStorage.removeItem(SEASON_OVERRIDE_STORAGE_KEY); } catch { /* a téma ettől még visszaállhat */ }
+  const season = getSeasonForDate(getBudapestIsoDate());
+  applyTheme(season);
+  renderSeasonThemeOptions();
+  showToast('Az automatikus évszakos téma aktív.', 'success');
+}
+
+function renderSeasonModeNote() {
+  const note = document.getElementById('seasonalModeNote');
+  if (!note) return;
+  const override = readSeasonOverride();
+  note.textContent = override
+    ? `Kézi téma: ${SEASONS[override.season].seasonName}. Automatikusan ${override.expiresAt} napján vált vissza.`
+    : `Automatikus téma: ${SEASONS[getSeasonForDate(getBudapestIsoDate())].seasonName}. A következő évszakváltásig bármelyik témát ideiglenesen kiválaszthatod.`;
+}
+
+function renderSeasonalHero() {
+  const hero = document.getElementById('seasonalHero');
+  if (!hero) return;
+  const season = SEASONS[currentTheme] || SEASONS.winter;
+  hero.dataset.season = season.id;
+  document.getElementById('seasonalEyebrow').textContent = `${season.seasonName} · ${season.name}`;
+  document.getElementById('seasonalGreeting').textContent = 'Szia, olvasó!';
+  document.getElementById('seasonalPhrase').textContent = season.phrase;
+  document.getElementById('seasonalStatus').textContent = readSeasonOverride() ? 'Ideiglenes témaválasztás' : 'Az évszakhoz igazítva';
+  const art = document.getElementById('seasonalHeroArt');
+  const seasonalDetails = {
+    spring: '<circle class="scene-sun" cx="220" cy="80" r="34"/><path class="scene-hill scene-hill-back" d="M0 204Q82 120 160 174T320 153V260H0Z"/><path class="scene-hill scene-hill-front" d="M0 222Q94 161 180 203T320 188V260H0Z"/><path class="scene-trunk" d="M232 212q4-65-7-105m7 39q27-30 43-34m-44 51q-26-26-46-27"/><g class="scene-blooms"><circle cx="225" cy="89" r="7"/><circle cx="268" cy="107" r="6"/><circle cx="182" cy="124" r="6"/><circle cx="253" cy="148" r="7"/></g>',
+    summer: '<circle class="scene-sun" cx="236" cy="73" r="39"/><path class="scene-hill scene-hill-back" d="M0 185Q74 144 150 178T320 142V260H0Z"/><path class="scene-hill scene-hill-front" d="M0 212Q80 171 171 205T320 178V260H0Z"/><path class="scene-water" d="M136 217q34-12 69 0t69 0v17q-34 12-69 0t-69 0Z"/><path class="scene-trunk" d="M71 215v-72m0 29q-26-25-37-22m38 42q24-29 40-28"/><ellipse class="scene-leaf" cx="37" cy="151" rx="13" ry="6" transform="rotate(28 37 151)"/><ellipse class="scene-leaf" cx="108" cy="158" rx="14" ry="6" transform="rotate(-27 108 158)"/>',
+    autumn: '<circle class="scene-sun" cx="241" cy="77" r="31"/><path class="scene-hill scene-hill-back" d="M0 190Q95 124 169 174T320 151V260H0Z"/><path class="scene-hill scene-hill-front" d="M0 218Q99 164 180 205T320 178V260H0Z"/><path class="scene-cottage" d="M192 202v-43l40-34 42 34v43z"/><path class="scene-roof" d="m183 160 49-41 51 41"/><rect class="scene-window" x="223" y="169" width="19" height="25" rx="3"/><path class="scene-trunk" d="M72 210v-78m0 29q-24-26-40-26m40 47q25-29 45-30"/><ellipse class="scene-leaf" cx="35" cy="131" rx="13" ry="6" transform="rotate(24 35 131)"/><ellipse class="scene-leaf" cx="117" cy="153" rx="14" ry="6" transform="rotate(-26 117 153)"/>',
+    winter: '<circle class="scene-sun" cx="242" cy="73" r="29"/><path class="scene-hill scene-hill-back" d="M0 189Q87 147 158 177T320 149V260H0Z"/><path class="scene-hill scene-hill-front" d="M0 216Q85 181 174 205T320 177V260H0Z"/><path class="scene-cottage" d="M192 206v-45l38-30 40 30v45z"/><path class="scene-roof" d="m183 164 47-37 50 37"/><rect class="scene-window" x="220" y="173" width="18" height="25" rx="3"/><path class="scene-snowflake" d="M77 98v28m-12-21 24 14m0-14-24 14"/><path class="scene-snowflake" d="M139 60v21m-9-16 18 11m0-11-18 11"/>'
+  }[season.id];
+  art.innerHTML = `<svg viewBox="0 0 320 260" class="seasonal-landscape" role="img" aria-label="${season.seasonName} tájkép"><defs><linearGradient id="seasonSky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${season.secondary}"/><stop offset="1" stop-color="${season.accent}"/></linearGradient></defs><rect x="0" y="0" width="320" height="260" rx="30" fill="url(#seasonSky)" opacity=".55"/>${seasonalDetails}<path class="scene-book" d="M99 201q26-13 51 2v38q-25-14-51-1zm51 2q24-15 51-2v39q-27-13-51 1z"/><path class="scene-book-lines" d="M109 214q16-6 28 1m-28 9q16-6 28 1m24-9q16-7 29-1m-29 10q16-7 29-1"/></svg>`;
+}
+
+function renderTodaySpecialEvent() {
+  const container = document.getElementById('todaySpecialEvent');
+  if (!container) return;
+  const events = getEventsForDate(getBudapestIsoDate(), eventPreferences);
+  if (!events.length) { container.innerHTML = ''; container.hidden = true; return; }
+  container.hidden = false;
+  container.innerHTML = `<article class="special-event-card"><span class="special-event-mark" aria-hidden="true">✦</span><div><p class="seasonal-eyebrow">MAI Jeles nap</p><h3>${escapeHtml(events[0].title)}</h3><p>${escapeHtml(events[0].description)}</p></div><time datetime="${events[0].date}">${events[0].date.slice(5).replace('-', '.')}</time></article>`;
+}
+
+function renderSeasonalDashboard() {
+  const dashboard = document.getElementById('seasonalDashboard');
+  if (!dashboard) return;
+  const season = SEASONS[currentTheme] || SEASONS.winter;
+  const currentReads = books.filter(book => book.status === 'olvasom').slice(0, 3);
+  const recent = books.filter(book => book.status === 'elolvasva').slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 4);
+  const year = Number(getBudapestIsoDate().slice(0, 4));
+  const planned = books.filter(book => book.status === 'eves_terv' && Number(book.plannedYear) === year);
+  const prompts = SEASONAL_CHALLENGES[season.id].map((challenge, index) => {
+    const selected = (selectedSeasonalChallenges[season.id] || []).includes(challenge);
+    return `<button type="button" class="seasonal-prompt ${selected ? 'selected' : ''}" data-season-challenge="${index}" aria-pressed="${selected}"><span aria-hidden="true">${selected ? '✓' : '✦'}</span>${escapeHtml(challenge)}</button>`;
+  }).join('');
+  const bookThumb = (book, className = '') => book.coverUrl
+    ? `<img class="${className}" src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)} borító" loading="lazy" decoding="async">`
+    : `<span class="dashboard-cover-fallback ${className}">${escapeHtml((book.title || '?').slice(0, 1).toLocaleUpperCase('hu-HU'))}</span>`;
+  dashboard.innerHTML = `
+    <div class="seasonal-dashboard-grid">
+      <article class="seasonal-summary-card reading-now-card"><div class="seasonal-card-heading"><span class="summary-card-icon">◒</span><div><p class="seasonal-card-label">MOST OLVASOM</p><h3>Úton a következő történethez</h3></div></div>${currentReads.length ? `<div class="dashboard-current-books">${currentReads.map(book => { const progress = book.pages ? Math.max(0, Math.min(100, Math.round((Number(book.pagesRead) || 0) / book.pages * 100))) : 0; return `<div class="dashboard-current-book">${bookThumb(book)}<div><strong>${escapeHtml(book.title)}</strong><small>${escapeHtml(book.author || 'Szerző nélkül')}</small><div class="reading-progress-track"><i style="width:${progress}%"></i></div><small>${progress}% ${book.pagesRead || 0}${book.pages ? ` / ${book.pages} oldal` : ' kész'}</small></div></div>`; }).join('')}</div>` : '<p class="seasonal-empty-copy">Válassz egy könyvet az olvasás folytatásához.</p>'}</article>
+      <article class="seasonal-summary-card seasonal-goal-card"><div class="seasonal-card-heading"><span class="summary-card-icon">⌖</span><div><p class="seasonal-card-label">ÉVES TERVED</p><h3>${year} olvasási célja</h3></div></div><strong class="seasonal-goal-count">${planned.length}</strong><p>${planned.length ? `könyv szerepel az idei tervedben.` : 'Még nincs könyv az idei tervedben.'}</p><a href="#planView" class="seasonal-card-link" data-open-plan>Az éves terv megnyitása →</a></article>
+      <article class="seasonal-summary-card seasonal-recent-card"><div class="seasonal-card-heading"><span class="summary-card-icon">✧</span><div><p class="seasonal-card-label">LEGUTÓBB BEFEJEZETT</p><h3>Friss történetek</h3></div></div>${recent.length ? `<div class="dashboard-recent-books">${recent.map(book => `<div>${bookThumb(book)}<span>${escapeHtml(book.title)}</span></div>`).join('')}</div>` : '<p class="seasonal-empty-copy">Az első befejezett könyv itt fog megjelenni.</p>'}</article>
+      <article class="seasonal-summary-card seasonal-challenges-card"><div class="seasonal-card-heading"><span class="summary-card-icon">☼</span><div><p class="seasonal-card-label">ÉVSZAKI ÖTLETEK</p><h3>${season.seasonName} olvasási kihívásai</h3></div></div><p class="seasonal-empty-copy">Válassz egyet, ha kedved tartja. Ezek nem módosítják a meglévő kihívásaidat.</p><div class="seasonal-prompts">${prompts}</div></article>
+    </div>`;
+  dashboard.querySelectorAll('[data-season-challenge]').forEach(button => button.addEventListener('click', () => {
+    const challenge = SEASONAL_CHALLENGES[season.id][Number(button.dataset.seasonChallenge)];
+    const chosen = new Set(selectedSeasonalChallenges[season.id] || []);
+    if (chosen.has(challenge)) chosen.delete(challenge); else chosen.add(challenge);
+    selectedSeasonalChallenges[season.id] = [...chosen];
+    safeLocalStorageWrite(SEASON_CHALLENGE_STORAGE_KEY, JSON.stringify(selectedSeasonalChallenges));
+    renderSeasonalDashboard();
+  }));
+  dashboard.querySelector('[data-open-plan]')?.addEventListener('click', event => {
+    event.preventDefault();
+    document.getElementById('toggleListBtn').click();
+    document.querySelector('[data-filter="eves_terv"]')?.click();
+    document.getElementById('listSectionBody').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+
+function renderSettingsPreferences() {
+  renderSeasonThemeOptions();
+  document.querySelectorAll('[data-event-preference]').forEach(input => { input.checked = eventPreferences[input.dataset.eventPreference] !== false; });
+}
+
+document.getElementById('settingsOpenBtn')?.addEventListener('click', () => {
+  renderSettingsPreferences();
+  document.getElementById('settingsModal').hidden = false;
+  document.body.classList.add('settings-open');
+  document.getElementById('settingsTitle').focus?.();
+});
+document.querySelectorAll('[data-settings-close]').forEach(button => button.addEventListener('click', () => {
+  document.getElementById('settingsModal').hidden = true;
+  document.body.classList.remove('settings-open');
+}));
+document.getElementById('seasonResetBtn')?.addEventListener('click', resetSeasonToAutomatic);
+document.querySelectorAll('[data-event-preference]').forEach(input => input.addEventListener('change', () => {
+  eventPreferences[input.dataset.eventPreference] = input.checked;
+  safeLocalStorageWrite(EVENT_PREFERENCES_STORAGE_KEY, JSON.stringify(eventPreferences));
+  renderActivity();
+  renderSeasonalDashboard();
+  renderTodaySpecialEvent();
+}));
 
 async function loadWrappedProfileAndRows() {
   if (!currentUser) return;
@@ -918,9 +1055,11 @@ function renderActivity() {
   for (let d = 1; d <= numDays; d++) {
     const dateStr = `${year}-${pad2(month)}-${pad2(d)}`;
     const pages = readingLog[dateStr];
+    const events = getEventsForDate(dateStr, eventPreferences);
     let cls = '';
     if (pages !== undefined && pages !== null) cls = classifyPages(pages);
-    html += `<div class="activity-day ${cls}" data-date="${dateStr}" title="${d}. nap${pages !== undefined ? ' — ' + pages + ' oldal' : ''}">${d}</div>`;
+    const eventTitle = events.map(event => event.title).join(' · ');
+    html += `<div class="activity-day ${cls}${events.length ? ' has-event' : ''}" data-date="${dateStr}" ${events.length ? 'data-event-date="true"' : ''} title="${d}. nap${pages !== undefined ? ' — ' + pages + ' oldal' : ''}${events.length ? ' — ' + escapeHtml(eventTitle) : ''}">${d}${events.length ? '<i class="activity-event-dot" aria-hidden="true"></i>' : ''}</div>`;
   }
   grid.innerHTML = html;
 }
@@ -938,8 +1077,11 @@ function openActivityPopover(dayEl) {
   pop.className = 'activity-popover';
   pop.id = 'activityPopover';
   const existingMeta = readingLogMeta[date] || {};
+  const dateEvents = getEventsForDate(date, eventPreferences);
+  const eventNotice = dateEvents.length ? `<div class="activity-event-notice"><span aria-hidden="true">✦</span><div><strong>${dateEvents.map(event => escapeHtml(event.title)).join(' · ')}</strong><small>${escapeHtml(dateEvents.map(event => event.description).join(' '))}</small></div></div>` : '';
   pop.innerHTML = `
     <div class="pop-date">${date}</div>
+    ${eventNotice}
     <label class="pop-field-label" for="popPagesInput">Hány oldalt olvastál?</label>
     <input type="number" min="0" id="popPagesInput" placeholder="Oldalszám" value="${existingPages !== undefined ? existingPages : ''}">
     <label class="pop-field-label" for="popMinutesInput">Hány percig olvastál? (opcionális)</label>
@@ -2144,6 +2286,9 @@ function render() {
   renderActivity();
   renderShelf();
   updateTabViews();
+  renderSeasonalHero();
+  renderSeasonalDashboard();
+  renderTodaySpecialEvent();
 }
 
 /* ============================================================
@@ -2285,7 +2430,8 @@ document.getElementById('toggleListBtn').addEventListener('click', () => {
 /* ============ APP INIT ============ */
 let appInitialized = false;
 async function initApp() {
-  document.getElementById('todayDate').textContent = new Date().toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' });
+  const [todayYear, todayMonth, todayDay] = getBudapestIsoDate().split('-').map(Number);
+  document.getElementById('todayDate').textContent = new Date(Date.UTC(todayYear, todayMonth - 1, todayDay, 12)).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Europe/Budapest' });
   if (!appInitialized) {
     populatePlanMonthSelect();
     populateGenreChecks();
@@ -2323,6 +2469,13 @@ wrappedScreen.addEventListener('touchend', event => {
   wrappedTouchStartX = null; wrappedTouchStartY = null;
 }, { passive: true });
 setInterval(() => { if (currentUser) renderYearWrappedTabs(); }, 60000);
+setInterval(() => {
+  const season = resolveSeason(getBudapestIsoDate(), readSeasonOverride());
+  if (season !== currentTheme) {
+    applyTheme(season);
+    renderSeasonThemeOptions();
+  }
+}, 60000);
 
 if (window.location.hash.includes('type=recovery')) {
   document.getElementById('loginForm').style.display = 'none';
