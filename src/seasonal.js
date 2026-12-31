@@ -3,7 +3,7 @@ export const BUDAPEST_TIME_ZONE = 'Europe/Budapest';
 export function getNewYearHeader(isoDate) {
   if (!/^\d{4}-(12-31|01-01)$/.test(String(isoDate || ''))) return null;
   const year = Number(isoDate.slice(0, 4)) + (isoDate.endsWith('12-31') ? 1 : 0);
-  return { year, greeting: 'Boldog új évet! ✨', phrase: `${year} – Egy új év, tele új történetekkel.` };
+  return { year, greeting: 'Boldog új évet! ✨', phrase: String(year) };
 }
 
 export const SEASONS = {

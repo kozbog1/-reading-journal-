@@ -9,6 +9,7 @@ import * as yearWrappedService from './services/yearWrappedService.js';
 import { buildYearWrappedMetrics, buildWrappedSlides, compareWrappedMetric, getActiveWrappedYear, getLocalIsoDate, getWrappedArchiveYears, hasWrappedMetric } from './yearWrapped.js';
 import { getBudapestIsoDate, getNewYearHeader, getNextSeasonChangeDate, getSeasonForDate, resolveSeason, SEASONS, SEASONAL_CHALLENGES } from './seasonal.js';
 import { DEFAULT_EVENT_PREFERENCES, EVENT_CATEGORIES, getEventsForDate, getEventsForMonth } from './seasonalEvents.js';
+import { getChristmasHeader } from './holidayHeaders.js';
 
 const SEASON_OVERRIDE_STORAGE_KEY = 'reading-journal-season-override-v1';
 const EVENT_PREFERENCES_STORAGE_KEY = 'reading-journal-event-preferences-v1';
@@ -520,11 +521,21 @@ function renderSeasonalHero() {
   if (!hero) return;
   const season = SEASONS[currentTheme] || SEASONS.winter;
   const newYear = getNewYearHeader(getBudapestIsoDate());
+  const christmas = getChristmasHeader(getBudapestIsoDate());
   hero.classList.toggle('new-year-hero', Boolean(newYear));
+  hero.classList.toggle('christmas-hero', Boolean(christmas));
+  if (christmas) {
+    hero.dataset.holiday = christmas.id;
+    hero.dataset.holidayTone = christmas.tone;
+  } else {
+    delete hero.dataset.holiday;
+    delete hero.dataset.holidayTone;
+  }
   hero.dataset.season = season.id;
-  document.getElementById('seasonalEyebrow').textContent = newYear ? newYear.greeting : `${season.seasonName} · ${season.name}`;
+  document.getElementById('seasonalEyebrow').textContent = christmas ? christmas.greeting : newYear ? newYear.greeting : `${season.seasonName} · ${season.name}`;
   document.getElementById('seasonalGreeting').textContent = 'Reading Journal';
-  document.getElementById('seasonalPhrase').textContent = newYear ? newYear.phrase : season.phrase;
+  document.getElementById('seasonalPhrase').textContent = christmas ? christmas.phrase : newYear ? newYear.phrase : season.phrase;
+  document.getElementById('seasonalPhrase').hidden = Boolean(newYear);
   document.getElementById('seasonalStatus').textContent = readSeasonOverride() ? 'Ideiglenes témaválasztás' : 'Az évszakhoz igazítva';
   const art = document.getElementById('seasonalHeroArt');
   const seasonalDetails = {
@@ -540,7 +551,7 @@ function renderSeasonalDecoration() {
   const container = document.getElementById('seasonalDecoration');
   if (!container) return;
   const date = getBudapestIsoDate();
-  if (getNewYearHeader(date)) { container.innerHTML = ''; container.hidden = true; return; }
+  if (getNewYearHeader(date) || getChristmasHeader(date)) { container.innerHTML = ''; container.hidden = true; return; }
   const events = getEventsForDate(date, eventPreferences);
   const event = events[0];
   if (!event) { container.innerHTML = ''; container.hidden = true; return; }
