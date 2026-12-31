@@ -7,7 +7,7 @@ import { importFromJson } from './services/importService.js';
 import * as challengeService from './services/challengeService.js';
 import * as yearWrappedService from './services/yearWrappedService.js';
 import { buildYearWrappedMetrics, buildWrappedSlides, compareWrappedMetric, getActiveWrappedYear, getLocalIsoDate, getWrappedArchiveYears, hasWrappedMetric } from './yearWrapped.js';
-import { getBudapestIsoDate, getNextSeasonChangeDate, getSeasonForDate, resolveSeason, SEASONS, SEASONAL_CHALLENGES } from './seasonal.js';
+import { getBudapestIsoDate, getNewYearHeader, getNextSeasonChangeDate, getSeasonForDate, resolveSeason, SEASONS, SEASONAL_CHALLENGES } from './seasonal.js';
 import { DEFAULT_EVENT_PREFERENCES, EVENT_CATEGORIES, getEventsForDate, getEventsForMonth } from './seasonalEvents.js';
 
 const SEASON_OVERRIDE_STORAGE_KEY = 'reading-journal-season-override-v1';
@@ -519,10 +519,12 @@ function renderSeasonalHero() {
   const hero = document.getElementById('seasonalHero');
   if (!hero) return;
   const season = SEASONS[currentTheme] || SEASONS.winter;
+  const newYear = getNewYearHeader(getBudapestIsoDate());
+  hero.classList.toggle('new-year-hero', Boolean(newYear));
   hero.dataset.season = season.id;
-  document.getElementById('seasonalEyebrow').textContent = `${season.seasonName} · ${season.name}`;
+  document.getElementById('seasonalEyebrow').textContent = newYear ? newYear.greeting : `${season.seasonName} · ${season.name}`;
   document.getElementById('seasonalGreeting').textContent = 'Reading Journal';
-  document.getElementById('seasonalPhrase').textContent = season.phrase;
+  document.getElementById('seasonalPhrase').textContent = newYear ? newYear.phrase : season.phrase;
   document.getElementById('seasonalStatus').textContent = readSeasonOverride() ? 'Ideiglenes témaválasztás' : 'Az évszakhoz igazítva';
   const art = document.getElementById('seasonalHeroArt');
   const seasonalDetails = {
@@ -538,6 +540,7 @@ function renderSeasonalDecoration() {
   const container = document.getElementById('seasonalDecoration');
   if (!container) return;
   const date = getBudapestIsoDate();
+  if (getNewYearHeader(date)) { container.innerHTML = ''; container.hidden = true; return; }
   const events = getEventsForDate(date, eventPreferences);
   const event = events[0];
   if (!event) { container.innerHTML = ''; container.hidden = true; return; }
@@ -2511,8 +2514,17 @@ wrappedScreen.addEventListener('touchend', event => {
   wrappedTouchStartX = null; wrappedTouchStartY = null;
 }, { passive: true });
 setInterval(() => { if (currentUser) renderYearWrappedTabs(); }, 60000);
+let lastHeaderDate = getBudapestIsoDate();
 setInterval(() => {
-  const season = resolveSeason(getBudapestIsoDate(), readSeasonOverride());
+  const today = getBudapestIsoDate();
+  if (today !== lastHeaderDate) {
+    lastHeaderDate = today;
+    const [year, month, day] = today.split('-').map(Number);
+    document.getElementById('todayDate').textContent = new Date(Date.UTC(year, month - 1, day, 12)).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Europe/Budapest' });
+    renderSeasonalHero();
+    renderSeasonalDecoration();
+  }
+  const season = resolveSeason(today, readSeasonOverride());
   if (season !== currentTheme) {
     applyTheme(season);
     renderSeasonThemeOptions();

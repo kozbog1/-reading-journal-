@@ -1,5 +1,11 @@
 export const BUDAPEST_TIME_ZONE = 'Europe/Budapest';
 
+export function getNewYearHeader(isoDate) {
+  if (!/^\d{4}-(12-31|01-01)$/.test(String(isoDate || ''))) return null;
+  const year = Number(isoDate.slice(0, 4)) + (isoDate.endsWith('12-31') ? 1 : 0);
+  return { year, greeting: 'Boldog új évet! ✨', phrase: `${year} – Egy új év, tele új történetekkel.` };
+}
+
 export const SEASONS = {
   spring: { id: 'spring', name: 'Tündérkert', seasonName: 'Tavasz', base: '#EEF2E8', text: '#314033', primary: '#55764D', secondary: '#C77A8D', accent: '#72558E', phrase: 'Új kezdetek, új történetek.' },
   summer: { id: 'summer', name: 'Napsütötte olvasópart', seasonName: 'Nyár', base: '#F5EBD7', text: '#493625', primary: '#9B5E00', secondary: '#C66B48', accent: '#397F78', phrase: 'Olvass a napfényben.' },
