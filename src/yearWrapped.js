@@ -100,7 +100,8 @@ export function buildYearWrappedMetrics(year, { books = [], readingLog = [], cha
     date: getLocalIsoDate(book.date, timeZone),
     pages: numeric(book.pages),
     rating: numeric(book.rating),
-    genres: Array.isArray(book.genres) ? book.genres.filter(Boolean) : []
+    genres: Array.isArray(book.genres) ? book.genres.filter(Boolean) : [],
+    coverUrl: book.coverUrl || null
   })).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
   const activeMonths = monthly.filter(item => item.books || item.pages || item.minutes);
   const bestMonth = activeMonths.slice().sort((a, b) => b.pages - a.pages || b.books - a.books || b.minutes - a.minutes || a.month - b.month)[0] || null;
@@ -206,6 +207,11 @@ export function buildWrappedSlides(metrics, previousMetrics = null, historyMetri
       ...(metrics.readingMinutes ? [{ label: 'Olvasással töltött perc', value: metrics.readingMinutes }] : []),
       ...(metrics.readingDays ? [{ label: 'Aktív olvasónap', value: metrics.readingDays }] : [])
     ], highlight: metrics.averageRating != null ? `Értékeléseid átlaga: ${metrics.averageRating} / 5.` : 'Az összesített értékek az eltárolt könyv- és olvasáskövető adataidból készültek.'
+  });
+  if (metrics.completedBooks?.length) slides.push({
+    type: 'bookshelf', eyebrow: 'AZ ÉV OLVASMÁNYAI', title: 'Ezeket olvastad',
+    body: `${metrics.completedBooks.length} befejezett könyv az évből, borítókkal a polcodon.`,
+    books: metrics.completedBooks
   });
   slides.push({
     type: 'motion', eyebrow: 'AZ ÉVED MOZGÁSBAN', title: activeMonths.length ? 'Hónapról hónapra alakult' : 'Az olvasásod ritmusa',

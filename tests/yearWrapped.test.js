@@ -77,12 +77,13 @@ test('az archívum csak eltárolt éveket ad vissza, csökkenő sorrendben', () 
   ], 2026), [2025, 2024]);
 });
 
-test('a 12 főoldal mindig elkészül, de összehasonlító értéket csak valós előző évi adatból mutat', () => {
+test('a Wrapped alap slide-jai és a könyvborítós polc is elkészül', () => {
   const metrics = buildYearWrappedMetrics(2026, {
-    books: [{ title: 'A', status: 'elolvasva', date: '2026-05-01', pages: 100, rating: 0 }]
+    books: [{ title: 'A', status: 'elolvasva', date: '2026-05-01', pages: 100, rating: 0, coverUrl: 'https://example.test/a.jpg' }]
   });
   const slides = buildWrappedSlides(metrics);
-  assert.equal(slides.length, 12);
+  assert.equal(slides.length, 13);
+  assert.equal(slides.find(slide => slide.type === 'bookshelf').books[0].coverUrl, 'https://example.test/a.jpg');
   assert.equal(slides.some(slide => slide.type === 'compare' && slide.metrics?.length), false);
   assert.match(slides.find(slide => slide.type === 'compare').title, /nincs összehasonlítható/);
   const previous = { year: 2025, booksRead: 1, loggedPages: 0, readingDays: 0, coverage: { completedBooks: true, readingLog: false } };
