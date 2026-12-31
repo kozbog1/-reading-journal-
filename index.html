@@ -75,17 +75,14 @@
 
   <button type="button" class="settings-open-btn" id="settingsOpenBtn" aria-haspopup="dialog">⚙ Beállítások</button>
 
-  <header>
-    <div>
-      <h1>Reading Journal</h1>
-    </div>
-    <div class="date-today" id="todayDate"></div>
-  </header>
-
   <section class="seasonal-hero" id="seasonalHero" aria-labelledby="seasonalGreeting">
+    <div class="seasonal-decoration" id="seasonalDecoration" aria-hidden="true" hidden></div>
+    <div class="seasonal-hero-topline">
+      <h1 id="seasonalGreeting">Reading Journal</h1>
+      <div class="date-today" id="todayDate"></div>
+    </div>
     <div class="seasonal-hero-copy">
       <p class="seasonal-eyebrow" id="seasonalEyebrow"></p>
-      <h2 id="seasonalGreeting">Szia, olvasó!</h2>
       <p id="seasonalPhrase"></p>
       <span class="seasonal-status" id="seasonalStatus"></span>
     </div>
@@ -94,7 +91,6 @@
     <span class="seasonal-spark seasonal-spark-two" aria-hidden="true">✧</span>
   </section>
 
-  <div id="todaySpecialEvent" class="today-special-event" hidden></div>
   <section class="seasonal-dashboard" id="seasonalDashboard" aria-label="Olvasási áttekintés"></section>
 
 <div class="stats-year-row">

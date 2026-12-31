@@ -1,10 +1,10 @@
 export const BUDAPEST_TIME_ZONE = 'Europe/Budapest';
 
 export const SEASONS = {
-  spring: { id: 'spring', name: 'Tündérkert', seasonName: 'Tavasz', base: '#F4F7EE', text: '#435343', primary: '#A9C6A0', secondary: '#E9BFCB', accent: '#B9A8D9', phrase: 'Új kezdetek, új történetek.' },
-  summer: { id: 'summer', name: 'Napsütötte olvasópart', seasonName: 'Nyár', base: '#FFF5E5', text: '#574536', primary: '#F2C879', secondary: '#F2A985', accent: '#8FC7C2', phrase: 'Olvass a napfényben.' },
+  spring: { id: 'spring', name: 'Tündérkert', seasonName: 'Tavasz', base: '#EEF2E8', text: '#314033', primary: '#55764D', secondary: '#C77A8D', accent: '#72558E', phrase: 'Új kezdetek, új történetek.' },
+  summer: { id: 'summer', name: 'Napsütötte olvasópart', seasonName: 'Nyár', base: '#F5EBD7', text: '#493625', primary: '#9B5E00', secondary: '#C66B48', accent: '#397F78', phrase: 'Olvass a napfényben.' },
   autumn: { id: 'autumn', name: 'Őszi kuckó', seasonName: 'Ősz', base: '#F7EBDD', text: '#514034', primary: '#C9855D', secondary: '#B8A078', accent: '#89916C', phrase: 'Még egy fejezet, még egy meghitt este.' },
-  winter: { id: 'winter', name: 'Havas mesevilág', seasonName: 'Tél', base: '#EEF3F8', text: '#3E4B5D', primary: '#9EBBD5', secondary: '#C9C4E8', accent: '#D5E4ED', phrase: 'Bújj be, és olvass tovább.' }
+  winter: { id: 'winter', name: 'Havas mesevilág', seasonName: 'Tél', base: '#E7EDF5', text: '#303E52', primary: '#456681', secondary: '#8777B2', accent: '#5D829F', phrase: 'Bújj be, és olvass tovább.' }
 };
 
 export function getBudapestIsoDate(date = new Date()) {
