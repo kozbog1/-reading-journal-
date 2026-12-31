@@ -1177,3 +1177,11 @@ header{min-height:176px;padding-top:24px}
 @keyframes wrapped-float{50%{transform:translateY(-5px)}}
 @keyframes wrapped-number-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){#yearWrappedScreen *{animation:none!important;transition:none!important}}
+
+/* Keep the top of each monthly bar visible on the pastel cards. */
+#yearWrappedScreen .wrapped-month-chart>div>i{
+  background:linear-gradient(180deg,#7665b4 0%,#a394db 48%,#c5b5ed 100%)!important;
+  border:1px solid rgba(83,67,139,.35);
+  box-sizing:border-box
+}
+#yearWrappedScreen .wrapped-month-chart>div>span{color:#514568!important}
