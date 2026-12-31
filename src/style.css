@@ -1206,3 +1206,16 @@ header{min-height:176px;padding-top:24px}
 .seasonal-hero .seasonal-hero-copy .date-today{position:static;align-self:flex-start;margin:0}
 .seasonal-hero .seasonal-hero-copy .seasonal-decoration{position:static;align-self:flex-start;margin:0}
 .seasonal-hero .seasonal-hero-copy .seasonal-eyebrow{margin:0}
+
+/* Shared home region for Wrapped and the current observance. */
+.home-feature-row{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.home-feature-row[hidden],.observance-home-slot[hidden]{display:none}
+.home-feature-row>.wrapped-home-card:only-child,.home-feature-row>.observance-home-slot:only-child{grid-column:1/-1}
+.observance-home-slot{min-width:0}
+.observance-card{display:flex;align-items:center;gap:15px;height:100%;min-height:96px}
+.observance-art{width:80px;height:80px;object-fit:contain;flex:none}
+.observance-details{min-width:0}
+.observance-details h3{margin:0;overflow-wrap:anywhere}
+.observance-nav{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px}
+.observance-nav button{border:1px solid currentColor;background:transparent;color:inherit;border-radius:50%;width:28px;height:28px;cursor:pointer}
+@media(max-width:700px){.home-feature-row{grid-template-columns:1fr}.observance-art{width:64px;height:64px}}

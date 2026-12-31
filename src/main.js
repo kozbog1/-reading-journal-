@@ -583,23 +583,34 @@ function renderSeasonalHero() {
   art.innerHTML = `<svg viewBox="0 0 320 260" class="seasonal-landscape" role="img" aria-label="${season.seasonName} tájkép"><defs><linearGradient id="seasonSky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${season.secondary}"/><stop offset="1" stop-color="${season.accent}"/></linearGradient></defs><rect x="0" y="0" width="320" height="260" rx="30" fill="url(#seasonSky)" opacity=".55"/>${seasonalDetails}<path class="scene-book" d="M99 201q26-13 51 2v38q-25-14-51-1zm51 2q24-15 51-2v39q-27-13-51 1z"/><path class="scene-book-lines" d="M109 214q16-6 28 1m-28 9q16-6 28 1m24-9q16-7 29-1m-29 10q16-7 29-1"/></svg>`;
 }
 
+function updateHomeFeatureRow() {
+  const row = document.getElementById('homeFeatureRow');
+  if (row) row.hidden = !row.querySelector('.wrapped-home-card, .observance-home-slot:not([hidden])');
+}
+
+let observanceDate = '';
+let observanceIndex = 0;
 function renderSeasonalDecoration() {
-  const container = document.getElementById('seasonalDecoration');
+  const container = document.getElementById('observanceHomeSlot');
   if (!container) return;
   const date = getBudapestIsoDate();
-  const holidayName = date.endsWith('12-24') ? 'Szenteste' : /12-2[56]$/.test(date) ? 'Karácsony' : date.endsWith('12-31') ? 'Szilveszter' : date.endsWith('01-01') ? 'Újév' : null;
-  if (holidayName) {
-    container.dataset.decoration = 'name';
-    container.innerHTML = `<strong class="holiday-name">${holidayName}</strong>`;
-    container.hidden = false;
-    return;
-  }
+  if (date !== observanceDate) { observanceDate = date; observanceIndex = 0; }
   const events = getEventsForDate(date, eventPreferences);
-  const event = events[0];
-  if (!event) { container.innerHTML = ''; container.hidden = true; return; }
-  container.dataset.decoration = 'name';
-  container.innerHTML = `<strong class="holiday-name">${escapeHtml(event.title)}</strong>`;
+  if (!events.length) { container.innerHTML = ''; container.hidden = true; updateHomeFeatureRow(); return; }
+  observanceIndex = Math.min(observanceIndex, events.length - 1);
+  const event = events[observanceIndex];
   container.hidden = false;
+  updateHomeFeatureRow();
+  container.innerHTML = `<article class="seasonal-summary-card observance-card">
+    <img class="observance-art" src="${escapeHtml(event.illustration)}" alt="${escapeHtml(event.alt)}" decoding="async">
+    <div class="observance-details"><h3>${escapeHtml(event.title)}</h3>
+    ${events.length > 1 ? `<div class="observance-nav"><button type="button" data-observance-step="-1" aria-label="Előző jeles nap">←</button><span>${observanceIndex + 1} / ${events.length}</span><button type="button" data-observance-step="1" aria-label="Következő jeles nap">→</button></div>` : ''}</div>
+    </article>`;
+  container.querySelectorAll('[data-observance-step]').forEach(button => button.addEventListener('click', () => {
+    observanceIndex = (observanceIndex + Number(button.dataset.observanceStep) + events.length) % events.length;
+    renderSeasonalDecoration();
+    container.querySelector('[data-observance-step="' + button.dataset.observanceStep + '"]')?.focus();
+  }));
 }
 
 function renderSeasonalDashboard() {
@@ -631,8 +642,12 @@ function renderSeasonalDashboard() {
       <article class="seasonal-summary-card seasonal-goal-card"><div class="seasonal-card-heading"><span class="summary-card-icon" aria-hidden="true">★</span><div><p class="seasonal-card-label">ÉVES TERVED</p><h3>${year} olvasási célja</h3></div></div><strong class="seasonal-goal-count">${planned.length}</strong><p>${planned.length ? `könyv szerepel az idei tervedben.` : 'Még nincs könyv az idei tervedben.'}</p><a href="#planView" class="seasonal-card-link" data-open-plan>Az éves terv megnyitása →</a></article>
       <article class="seasonal-summary-card seasonal-recent-card"><div class="seasonal-card-heading"><span class="summary-card-icon" aria-hidden="true">★</span><div><h3>Legutóbb elolvasott könyvek</h3></div></div>${recent.length ? `<div class="dashboard-recent-books">${recent.map(book => `<div>${bookThumb(book)}<span>${bookTitleButton(book)}</span></div>`).join('')}</div>` : '<p class="seasonal-empty-copy">Nincs elolvasott könyv.</p>'}</article>
       ${event ? `<article class="seasonal-summary-card seasonal-challenges-card season-event-card">${eventArtwork}<div class="seasonal-card-heading"><div><h3>${art.name}</h3></div></div><div class="season-event-progress" aria-label="Teljesített célok: ${completedCount} / ${selected.length}"><i style="width:${art.fraction * 100}%"></i></div><p class="seasonal-empty-copy">${completedCount === selected.length && selected.length ? 'Teljesítve · ' : ''}Teljesített célok: ${completedCount} / ${selected.length} · ${Math.round(art.fraction * 100)}%</p>${event.daysRemaining != null ? `<p class="seasonal-empty-copy">Hátralévő idő: ${event.daysRemaining} nap</p>` : ''}<div class="seasonal-prompts">${prompts}</div></article>` : ''}
+      <div class="home-feature-row" id="homeFeatureRow" hidden>
       ${getActiveWrappedYear(getLocalIsoDate(new Date(), wrappedTimeZone)) != null ? `<article class="seasonal-summary-card wrapped-home-card"><div class="seasonal-card-heading"><span class="summary-card-icon" aria-hidden="true">★</span><div><h3>${getActiveWrappedYear(getLocalIsoDate(new Date(), wrappedTimeZone))} Wrapped</h3></div></div><button type="button" class="tab wrapped-home-tab" data-open-wrapped>Megnyitás →</button></article>` : ''}
+      <div id="observanceHomeSlot" class="observance-home-slot" hidden></div>
+      </div>
     </div>`;
+  renderSeasonalDecoration();
   dashboard.querySelector('[data-open-wrapped]')?.addEventListener('click', () => openYearWrapped('wrapped'));
   dashboard.querySelectorAll('[data-season-challenge]').forEach(button => button.addEventListener('click', () => {
     const challenge = SEASONAL_CHALLENGES[season.id][Number(button.dataset.seasonChallenge)];
@@ -2583,7 +2598,7 @@ setInterval(() => {
     renderSeasonThemeOptions();
   }
   if (dateChanged) renderSeasonalHero();
-}, 60000);
+}, 1000);
 
 if (window.location.hash.includes('type=recovery')) {
   document.getElementById('loginForm').style.display = 'none';

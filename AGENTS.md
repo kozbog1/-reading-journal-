@@ -15,3 +15,9 @@
 - Csak tényleges statisztikák, mértékegységek és funkcionális feliratok jelenjenek meg. A nem teljesített eventjutalmak maradjanak rejtve.
 - A Wrapped december 24-től január 31. végéig érhető el Europe/Budapest idő szerint. Február 1-től az archívum szolgálja ki a lezárt éveket.
 - A finom animációk tartsák tiszteletben a prefers-reduced-motion beállítást. A könyvborítók maradjanak változatlanok.
+
+## Jeles napok
+- A magyar ünnepek, emléknapok, hagyományok és nemzetközi jeles napok külön kategóriát és prioritást kapnak. A dátumokat Europe/Budapest szerint, évente kell kiszámítani.
+- Minden jeles naphoz saját, egységes Dreamy Pastel 3D, helyi, optimalizált, lehetőleg átlátszó WebP illusztráció tartozzon. Emléknapokon visszafogott, tiszteletteljes megjelenést használjunk.
+- A Wrapped mellett csak az aktuális jeles nap neve és illusztrációja jelenjen meg. Az azonos napra eső események legyenek lapozhatók. Üres állapotban a régió ne foglaljon helyet.
+- A jeles napok ne módosítsák a szezonális események működését, a fejléc ünnepi hátterét vagy a felhasználói adatokat.
