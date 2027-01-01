@@ -1295,3 +1295,19 @@ header{min-height:176px;padding-top:24px}
 .wrapped-goal-ring{width:130px;aspect-ratio:1;border-radius:50%;margin:12px auto;display:grid;place-items:center;background:conic-gradient(#e9aee4 var(--progress),#8d7ba844 0);box-shadow:0 6px 16px #170c3033}
 .wrapped-goal-ring strong{display:grid;place-items:center;width:78%;height:78%;border-radius:50%;background:#463160;font:600 28px 'Newsreader',serif;color:#fff4fb}
 @media(max-width:520px){.wrapped-calendar-row>div{gap:1px}.wrapped-calendar-row{grid-template-columns:25px minmax(0,1fr)}}
+
+.back-to-top{
+ position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));
+ z-index:11900;width:44px;height:44px;display:grid;place-items:center;padding:0;
+ border:1px solid color-mix(in srgb,var(--season-primary),var(--surface) 45%);
+ border-radius:50%;background:var(--surface-raised);color:var(--ink);
+ box-shadow:0 5px 15px color-mix(in srgb,var(--ink),transparent 76%),inset 0 1px 2px #ffffff60;
+ opacity:0;transform:translateY(7px);pointer-events:none;transition:opacity .18s ease,transform .18s ease;
+ cursor:pointer;
+}
+.back-to-top[hidden]{display:none}
+.back-to-top.is-visible{opacity:1;transform:translateY(0);pointer-events:auto}
+.back-to-top svg{width:21px;height:21px;display:block}
+.back-to-top:focus-visible{outline:2px solid var(--season-primary);outline-offset:3px}
+@media(max-width:700px){.back-to-top{width:48px;height:48px;right:max(12px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom) + var(--bottom-navigation-height,0px))}}
+@media(prefers-reduced-motion:reduce){.back-to-top{transition:none;transform:none}}

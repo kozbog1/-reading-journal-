@@ -1,3 +1,4 @@
+import './installBackToTop.js';
 import { paperHeight, buildReadingDetails } from './wrappedDetails.js';
 import { supabase } from './lib/supabaseClient.js';
 import * as authService from './services/authService.js';
