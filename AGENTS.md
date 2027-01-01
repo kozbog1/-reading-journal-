@@ -2,6 +2,8 @@
 
 ## Szövegezés és vizuális megjelenés
 
+- Minden jelenlegi és jövőbeli fejlécen ellenőrizni kell a szöveg és a háttér kontrasztját. A cím és a dátum legyen jól olvasható minden témában, mobilon is. Szükség esetén használjunk kontrasztos szöveget vagy dátumhátteret.
+
 - Minden megjelenített szövegnek legyen információs vagy funkcionális szerepe. Kerüljük a szlogeneket, idézeteket, köszöntéseket, dekoratív alcímeket, fantázianeveket és funkció nélküli feliratokat.
 - A fejlécben a Reading Journal cím, dátum, egyszerű évszaknév, releváns ünnep vagy világnap neve és a funkcionális kezelőelemek maradjanak. A felszabaduló területet hagyjuk üresen.
 - A szezonális események neve Tavaszi event, Nyári event, Őszi event, Téli event. Az eseménykártyákon az illusztráció, cél, teljesítmény, százalék, folyamatjelző, hátralévő idő, állapot és szükséges műveletek jelenjenek meg. A siker jelzése Teljesítve.

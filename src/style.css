@@ -1085,6 +1085,17 @@ header{min-height:176px;padding-top:24px}
 .seasonal-hero.winter-hero .seasonal-hero-topline h1{color:#f8faff;text-shadow:0 2px 8px rgba(24,52,84,.4)}
 .seasonal-hero.winter-hero .date-today{color:#f8faff;background:rgba(35,68,106,.76);border-color:rgba(248,250,255,.55)}
 .seasonal-hero [hidden]{display:none!important}
+/* Keep the snowy header readable regardless of the selected application palette. */
+#seasonalHero.winter-hero #seasonalGreeting{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  text-shadow:0 2px 5px #18395f,0 0 16px rgba(20,46,78,.75)!important;
+}
+#seasonalHero.winter-hero #todayDate{
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  background:#284b72!important;border-color:#a9c7e7!important;
+  text-shadow:none!important;
+}
 @media(max-width:700px){.seasonal-hero.winter-hero{min-height:320px;background-position:65% center;background-image:linear-gradient(90deg,rgba(31,63,101,.7),rgba(31,63,101,.32) 70%,transparent),url('/winter-snowflakes.webp')}.winter-hero .seasonal-hero-copy{max-width:90%}.winter-hero .seasonal-hero-topline{margin-bottom:20px}.winter-hero .seasonal-hero-topline h1{font-size:clamp(28px,7vw,42px)}}
 .seasonal-hero.winter-hero{background-color:#365a82;background-image:linear-gradient(90deg,rgba(31,63,101,.36),rgba(31,63,101,.08) 55%,transparent 75%),url('/winter-snowflakes.webp');background-size:cover;background-position:center}
 @media(max-width:700px){.seasonal-hero.winter-hero{background-image:linear-gradient(90deg,rgba(31,63,101,.7),rgba(31,63,101,.32) 70%,transparent),url('/winter-snowflakes.webp');background-position:65% center}}
@@ -1342,3 +1353,21 @@ header{min-height:176px;padding-top:24px}
 .back-to-top:focus-visible{outline:2px solid var(--season-primary);outline-offset:3px}
 @media(max-width:700px){.back-to-top{width:48px;height:48px;right:max(12px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom) + var(--bottom-navigation-height,0px))}}
 @media(prefers-reduced-motion:reduce){.back-to-top{transition:none;transform:none}}
+
+/* All header artwork needs a contrasting date badge on every palette. */
+#seasonalHero .seasonal-hero-topline h1{
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  text-shadow:0 2px 5px #20334e,0 0 15px rgba(20,35,60,.75)!important;
+}
+#seasonalHero.new-year-hero .seasonal-hero-topline h1,
+#seasonalHero.summer-hero .seasonal-hero-topline h1,
+#seasonalHero.birthday-hero .seasonal-hero-topline h1,
+#seasonalHero[data-holiday-tone="light"] .seasonal-hero-topline h1{
+  color:#26334e!important;-webkit-text-fill-color:#26334e!important;
+  text-shadow:0 1px 5px rgba(255,255,255,.8)!important;
+}
+#seasonalHero .date-today{
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  background:#263c59!important;border:1px solid #c5d8ed!important;
+  text-shadow:none!important;
+}
