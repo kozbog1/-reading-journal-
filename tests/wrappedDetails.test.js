@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildReadingDetails, paperHeight } from '../src/wrappedDetails.js';
+import { buildReadingDetails, paperHeight, getWrappedPaperSummary } from '../src/wrappedDetails.js';
+import { buildWrappedSlides } from '../src/yearWrapped.js';
+
+test('régi archívumban is megjelenik az oldalak becsült magassága', () => {
+ const metrics = {year:2026,loggedPages:24311,readingDays:100,booksRead:20,coverage:{readingLog:true,completedBooks:true}};
+ const paper = getWrappedPaperSummary(metrics);
+ assert.equal(paper.paperMm,1215.55);
+ assert.deepEqual(paperHeight(paper.paperMm),{value:1.21555,unit:'m'});
+ assert.equal(paper.averageDaily,243.11);
+ assert.ok(buildWrappedSlides(metrics).some(s=>s.type==='paper' && s.details.pages===24311));
+ assert.equal(getWrappedPaperSummary({coverage:{readingLog:false}}),null);
+});
 test('szökőév, egyedi napok, jövő és sorozatok',()=>{
  const d=buildReadingDetails(2024,{readingLog:[
   {log_date:'2024-02-28',pages:10},{log_date:'2024-02-28',pages:10},

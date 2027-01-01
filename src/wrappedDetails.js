@@ -1,4 +1,5 @@
 import { getLocalIsoDate } from './yearWrapped.js';
+import { splitBookAuthors } from './bookAuthors.js';
 const DAY=86400000;
 const stamp=s=>Date.parse(s+'T00:00:00Z');
 const iso=n=>new Date(n).toISOString().slice(0,10);
@@ -60,4 +61,20 @@ export function paperHeight(mm) {
  return {value,unit};
 }
 
-import { splitBookAuthors } from './bookAuthors.js';
+
+// Older archived snapshots may contain totals without the underlying daily log.
+export function getWrappedPaperSummary(metrics) {
+ const details = metrics?.details;
+ const pages = details?.pages ?? (metrics?.coverage?.readingLog ? Number(metrics.loggedPages) : null);
+ if (!Number.isFinite(pages) || pages <= 0) return null;
+ const days = details?.days ?? (metrics?.coverage?.readingLog ? metrics.readingDays : null);
+ const books = details?.books ?? (metrics?.coverage?.completedBooks ? metrics.booksRead : null);
+ const lengths = (metrics.completedBooks || metrics.sourceBooks || []).filter(b => b.status !== 'kivansaglista')
+   .map(b => Number(b.pages)).filter(n => Number.isFinite(n) && n > 0);
+ return {
+  ...details, pages, days, books,
+  paperMm: pages / 2 * 0.1,
+  averageDaily: details?.averageDaily ?? (days > 0 ? pages / days : null),
+  averageBook: details?.averageBook ?? (lengths.length ? lengths.reduce((a,b)=>a+b,0)/lengths.length : null)
+ };
+}
