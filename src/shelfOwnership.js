@@ -3,6 +3,6 @@ export function isOwnedShelfBook(book) {
     || (book.status === 'eves_terv' && !book.fromTbr);
 }
 export function shelfRowStatus(book) {
-  if (book.status === 'eves_terv') return book.fromTbr ? 'kivansaglista' : 'eves_terv';
+  if (book.status === 'eves_terv') return book.fromTbr ? 'kivansaglista' : 'meglévő';
   return book.status === 'tervezem' ? 'meglévő' : book.status;
 }

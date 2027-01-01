@@ -1442,7 +1442,6 @@ function renderShelf() {
   };
   const rows = [
     { status: 'olvasom', label: 'Éppen olvasom' },
-    { status: 'eves_terv', label: 'Éves terv' },
     { status: 'meglévő', label: 'Meglévő' },
     { status: 'elolvasva', label: 'Elolvasva' }
   ];
