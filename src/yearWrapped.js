@@ -1,3 +1,4 @@
+import { buildReadingDetails } from './wrappedDetails.js';
 const getIsoDate = value => {
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   const date = value instanceof Date ? value : new Date(value);
@@ -131,6 +132,7 @@ export function buildYearWrappedMetrics(year, { books = [], readingLog = [], cha
     monthly
   };
 
+  metrics.details = buildReadingDetails(year, { books, readingLog });
   const hasData = metrics.booksRead > 0 || metrics.loggedPages > 0 || metrics.readingMinutes > 0
     || metrics.challengesCompleted > 0 || metrics.rewardsClaimed > 0;
   return hasData ? metrics : null;
@@ -166,6 +168,10 @@ export function compareWrappedMetric(first, last, key, sourceKey) {
 export function buildWrappedSlides(metrics, previousMetrics = null, historyMetrics = []) {
   if (!metrics) return [];
   const slides = [{ type: 'cover', title: 'Reading Journal Wrapped', year: metrics.year }];
+  if (metrics.details?.pages) slides.push({type:'paper',title:'Elolvasott oldalak',details:metrics.details});
+  if (metrics.details?.days) slides.push({type:'activity',title:'Olvasási aktivitás',details:metrics.details});
+  if (metrics.details && (metrics.details.records.length || metrics.details.dailyRecord)) slides.push({type:'records',title:'Olvasási rekordok',details:metrics.details});
+  if (metrics.details?.goals?.length) slides.push({type:'goal',title:'Éves cél',details:metrics.details});
   if (metrics.coverage?.completedBooks) slides.push({ type: 'books', title: 'Elolvasott könyvek', metrics: [{ label: 'könyv', value: metrics.booksRead }] });
   if (metrics.coverage?.readingLog) {
     slides.push({ type: 'pages', title: 'Naplózott oldalak', metrics: [{ label: 'oldal', value: metrics.loggedPages }] });

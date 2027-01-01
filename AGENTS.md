@@ -29,3 +29,9 @@
 - A Wrapped és a jeles napok kártyája a fejlécen kívül marad. Az események időzítése és adatai a meglévő szabályok szerint működnek.
 - A fejléc legyen reszponzív, olvasható és billentyűzettel használható. A grafikai átmenetek tartsák tiszteletben a prefers-reduced-motion beállítást.
 
+
+## Wrapped részletes statisztikák
+- Az éves oldalszám a naplóból származik. Olvasónap az a dátum, amelyhez legalább egy oldal tartozik. A jövőbeli napok külön állapotot kapnak.
+- A papírköteg magassága oldalanként 0,05 mm becsléssel készül. A rekordok csak rendelkezésre álló adatokból számolhatók.
+- A célok tényleges százaléka 100% fölött is megjelenhet. A gyűrű kitöltése legfeljebb 100%.
+- A Wrapped képexport 1080 × 1920 képpontos PNG legyen. Személyes azonosítókat ne tartalmazzon.

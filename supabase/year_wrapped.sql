@@ -60,6 +60,8 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   select case when books_read=0 and logged_pages=0 and reading_minutes=0 and challenges_completed=0 and rewards_claimed=0 then null else
     jsonb_build_object(
       'year',target_year,
+      'sourceBooks',(select coalesce(jsonb_agg(jsonb_build_object('title',title,'author',author,'date',date,'status',status,'pages',pages,'rating',rating,'genres',genres,'coverUrl',null)),'[]'::jsonb) from b),
+      'sourceLog',(select coalesce(jsonb_agg(jsonb_build_object('log_date',log_date,'pages',pages)),'[]'::jsonb) from l),
       'coverage',jsonb_build_object('completedBooks',books_read>0,'readingLog',exists(select 1 from l),'challenges',challenge_records>0),
       'booksRead',books_read,'bookPages',book_pages,'loggedPages',logged_pages,'readingMinutes',reading_minutes,
       'readingDays',reading_days,'averageRating',(select average from rating_stats),
