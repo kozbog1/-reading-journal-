@@ -8,17 +8,18 @@ export const EVENT_CATEGORIES = [
 export const DEFAULT_EVENT_PREFERENCES = { holidays: true, worldDays: true, special: true };
 
 // kind determines display priority. category preserves the existing settings.
-const priorities = { public: 1, memorial: 2, tradition: 3, international: 4, informal: 5 };
-const categories = { public: 'holidays', memorial: 'holidays', tradition: 'special', international: 'worldDays', informal: 'worldDays' };
+const priorities = { personal_event: 0, public: 1, memorial: 2, tradition: 3, international: 4, informal: 5 };
+const categories = { personal_event: 'personal_event', public: 'holidays', memorial: 'holidays', tradition: 'special', international: 'worldDays', informal: 'worldDays' };
 const hungarySource = 'https://njt.hu/';
 const unSource = 'https://www.un.org/observances/list-days-weeks';
 const unescoSource = 'https://www.unesco.org/en/days';
 const whoSource = 'https://www.who.int/campaigns';
 function entry(id, title, kind, date, subject, source = '') {
   return { id, title, kind, date, subject, category: categories[kind], priority: priorities[kind],
-    illustration: '/observances/' + id + '.webp', alt: subject, source: source || hungarySource, active: true };
+    illustration: '/observances/' + id + '.webp', alt: subject, source: kind === 'personal_event' ? 'personal' : source || hungarySource, active: true };
 }
 const fixed = [
+ ['szuletesnapom','Születésnapom','personal_event','09-10','Születésnapi torta és ajándékok'],
  ['uj-ev','Újév','public','01-01','Pasztellszínű tűzijáték, csillagok'],
  ['vizkereszt','Vízkereszt','tradition','01-06','Aranycsillag'],
  ['magyar-kultura','A magyar kultúra napja','tradition','01-22','Könyv és írótoll'],

@@ -173,11 +173,11 @@ export function buildWrappedSlides(metrics, previousMetrics = null, historyMetri
   if (metrics.details?.days) slides.push({type:'activity',title:'Olvasási aktivitás',details:metrics.details});
   if (metrics.details && (metrics.details.records.length || metrics.details.dailyRecord)) slides.push({type:'records',title:'Olvasási rekordok',details:metrics.details});
   if (metrics.details?.goals?.length) slides.push({type:'goal',title:'Éves cél',details:metrics.details});
-  if (metrics.coverage?.completedBooks) slides.push({ type: 'books', title: 'Elolvasott könyvek', metrics: [{ label: 'könyv', value: metrics.booksRead }] });
+  if (metrics.coverage?.completedBooks && !metrics.details?.pages) slides.push({ type: 'books', title: 'Elolvasott könyvek', metrics: [{ label: 'könyv', value: metrics.booksRead }] });
   if (metrics.coverage?.readingLog) {
-    slides.push({ type: 'pages', title: 'Naplózott oldalak', metrics: [{ label: 'oldal', value: metrics.loggedPages }] });
-    slides.push({ type: 'days', title: 'Olvasási napok', metrics: [{ label: 'nap', value: metrics.readingDays }] });
-    if (metrics.longestStreak) slides.push({ type: 'streak', title: 'Leghosszabb olvasási sorozat', metrics: [{ label: 'egymást követő nap', value: metrics.longestStreak }] });
+    if (!metrics.details?.pages) slides.push({ type: 'pages', title: 'Naplózott oldalak', metrics: [{ label: 'oldal', value: metrics.loggedPages }] });
+    if (!metrics.details?.days) slides.push({ type: 'days', title: 'Olvasási napok', metrics: [{ label: 'nap', value: metrics.readingDays }] });
+    if (metrics.longestStreak && !metrics.details?.streak) slides.push({ type: 'streak', title: 'Leghosszabb olvasási sorozat', metrics: [{ label: 'egymást követő nap', value: metrics.longestStreak }] });
   }
   if (metrics.monthly?.some(m => m.books || m.pages || m.minutes)) {
     slides.push({ type: 'motion', title: 'Havi statisztikák', monthly: metrics.monthly });

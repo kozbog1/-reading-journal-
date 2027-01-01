@@ -545,6 +545,7 @@ function renderSeasonalHero() {
   const today = getBudapestIsoDate();
   const newYear = getNewYearHeader(today);
   const activeEvent = newYear ? null : getSeasonEventForDate(today);
+  const birthday = !activeEvent && today.slice(5) === '09-10';
   const season = SEASONS[activeEvent?.season || currentTheme] || SEASONS.winter;
   const christmas = activeEvent ? null : getChristmasHeader(today);
   const winter = season.id === 'winter' && !christmas && !newYear && !activeEvent ? WINTER_HEADER : null;
@@ -558,6 +559,7 @@ function renderSeasonalHero() {
   hero.classList.toggle('spring-hero', Boolean(spring));
   hero.classList.toggle('autumn-hero', Boolean(autumn));
   hero.classList.toggle('season-event-hero', Boolean(activeEvent));
+  hero.classList.toggle('birthday-hero', birthday);
   if (activeEvent) hero.dataset.eventSeason = activeEvent.season;
   else delete hero.dataset.eventSeason;
   if (christmas) {
@@ -570,7 +572,7 @@ function renderSeasonalHero() {
   hero.dataset.season = season.id;
   renderHeroEvent(activeEvent, hero);
   const eyebrow = document.getElementById('seasonalEyebrow');
-  eyebrow.textContent = newYear ? String(newYear.year) : activeEvent ? '' : season.seasonName;
+  eyebrow.textContent = birthday ? 'Születésnapom' : newYear ? String(newYear.year) : activeEvent ? '' : season.seasonName;
   eyebrow.hidden = Boolean(activeEvent);
   document.getElementById('seasonalGreeting').textContent = 'Reading Journal';
   document.getElementById('seasonalPhrase').textContent = '';
@@ -664,12 +666,13 @@ function renderSeasonalDecoration() {
   if (!events.length) { container.innerHTML = ''; container.hidden = true; updateHomeFeatureRow(); return; }
   observanceIndex = Math.min(observanceIndex, events.length - 1);
   const event = events[observanceIndex];
-  if (wrappedCard) wrappedCard.hidden = event.id === 'kinai-ujev';
+  if (wrappedCard) wrappedCard.hidden = event.id === 'kinai-ujev' || event.id === 'szuletesnapom';
   const wrappedYear = getActiveWrappedYear(date);
   container.hidden = false;
   updateHomeFeatureRow();
-  container.innerHTML = `<article class="seasonal-summary-card observance-card${event.yearLabel ? ' observance-chinese' : ''}"${event.yearLabel ? ` style="--observance-background:url('${escapeHtml(event.illustration)}')"` : ''}${event.yearLabel && wrappedYear != null ? ' role="button" tabindex="0" aria-label="Kínai újév – Wrapped megnyitása" data-chinese-open-wrapped' : ''}>
-    ${event.yearLabel ? '' : `<img class="observance-art" src="${escapeHtml(event.illustration)}" alt="${escapeHtml(event.alt)}" decoding="async">`}
+  const personal = event.category === 'personal_event';
+  container.innerHTML = `<article class="seasonal-summary-card observance-card${personal ? ' observance-birthday' : event.yearLabel ? ' observance-chinese' : ''}"${personal || event.yearLabel ? ` style="--observance-background:url('${escapeHtml(event.illustration)}')"` : ''}${!personal && event.yearLabel && wrappedYear != null ? ' role="button" tabindex="0" aria-label="Kínai újév – Wrapped megnyitása" data-chinese-open-wrapped' : ''}>
+    ${personal || event.yearLabel ? '' : `<img class="observance-art" src="${escapeHtml(event.illustration)}" alt="${escapeHtml(event.alt)}" decoding="async">`}
     <div class="observance-details"><h3>${escapeHtml(event.title)}</h3>
     ${event.yearLabel ? `<p>${escapeHtml(event.yearLabel)}</p>` : ''}
     ${events.length > 1 ? `<div class="observance-nav"><button type="button" data-observance-step="-1" aria-label="Előző jeles nap">←</button><span>${observanceIndex + 1} / ${events.length}</span><button type="button" data-observance-step="1" aria-label="Következő jeles nap">→</button></div>` : ''}</div>
@@ -1957,7 +1960,7 @@ function showWrappedSlides(metrics, year, archived = false, previousMetrics = nu
     const fmt = n => new Intl.NumberFormat('hu-HU',{maximumFractionDigits:1}).format(n);
     const stat = (label,value) => value == null ? '' : `<div class="wrapped-stat"><strong>${fmt(value)}</strong><span>${escapeHtml(label)}</span></div>`;
     const height = d ? paperHeight(d.paperMm) : null;
-    const paper = slide.type === 'paper' ? `<div class="wrapped-paper-stack"><div class="paper-pile" style="--pile-height:${Math.min(190,Math.max(14,Math.sqrt(d.pages)*2))}px"></div><span>≈ ${fmt(height.value)} ${height.unit}</span></div><div class="wrapped-stats">${stat('Naplózott oldal',d.pages)}${stat('Oldal / olvasónap',d.averageDaily)}${stat('Átlagos könyvhossz',d.averageBook)}${stat('Elolvasott könyv',d.books)}${stat('Olvasónap',d.days)}</div>` : '';
+    const paper = slide.type === 'paper' ? `<div class="wrapped-paper-stack"><div class="paper-pile" style="--pile-height:${Math.min(190,Math.max(14,Math.sqrt(d.pages)*2))}px"></div><span>≈ ${fmt(height.value)} ${height.unit}</span></div><div class="wrapped-stats">${stat('Elolvasott oldal',d.pages)}${stat('Oldal / olvasónap',d.averageDaily)}${stat('Átlagos könyvhossz',d.averageBook)}${stat('Elolvasott könyv',d.books)}${stat('Olvasónap',d.days)}</div>` : '';
     const activity = slide.type === 'activity' ? `<div class="wrapped-calendar">${d.calendar.map((days,m)=>`<div class="wrapped-calendar-row" data-season="${['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][m]}"><b>${MONTH_NAMES[m].slice(0,3)}</b><div>${days.map(day=>`<button type="button" class="calendar-dot ${day.future?'future':day.pages?'read':''}" title="${day.date}: ${day.pages} oldal" aria-label="${day.date}: ${day.pages} oldal" data-day="${day.date}: ${day.pages} oldal"></button>`).join('')}</div></div>`).join('')}</div><p class="calendar-selection" aria-live="polite"></p><div class="wrapped-stats">${stat('Olvasónap',d.days)}${stat('Olvasás nélküli nap',d.unread)}${stat('Olvasónap aránya (%)',d.percent)}${d.streak?stat('Leghosszabb sorozat (nap)',d.streak.days):''}</div><p>${d.streak?d.streak.start+' – '+d.streak.end:''}</p><p>${d.weekdays.length?'Legaktívabb hétköznap: '+d.weekdays.map(i=>['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'][i]).join(', '):''}</p>${[['Oldalak',d.bestPages],['Könyvek',d.bestBooks],['Olvasónapok',d.bestDays]].filter(([,v])=>v.length).map(([label,v])=>`<p>${label}: ${v.map(m=>MONTH_NAMES[m-1]).join(', ')}</p>`).join('')}` : '';
     const records = slide.type === 'records' ? `<div class="wrapped-records">${d.records.map(r=>`<section><b>${escapeHtml(r.label)} · ${fmt(r.value)} ${r.unit}</b>${r.books.map(b=>`<div>${b.coverUrl?`<img src="${escapeHtml(b.coverUrl)}" alt="">`:''}<span>${bookTitleButton(b)}</span></div>`).join('')}</section>`).join('')}${d.authors.length?`<p>Szerző: ${d.authors.map(a=>escapeHtml(a.name)+' · '+a.count).join(', ')}</p>`:''}${d.genres.length?`<p>Műfaj: ${d.genres.map(a=>escapeHtml(a.name)+' · '+a.count).join(', ')}</p>`:''}${d.dailyRecord?`<p>Napi rekord: ${d.dailyRecord.pages} oldal · ${d.dailyRecord.dates.join(', ')}</p>`:''}${d.weeklyRecord?`<p>Heti rekord: ${d.weeklyRecord.pages} oldal · ${d.weeklyRecord.dates.join(', ')}</p>`:''}</div>` : '';
     const goals = slide.type === 'goal' ? d.goals.map(g=>`<div class="wrapped-goal-ring" style="--progress:${Math.min(100,g.percent)}%"><strong>${g.percent}%</strong></div><p>${fmt(g.actual)} / ${fmt(g.target)} ${g.unit==='pages'?'oldal':'könyv'} · ${g.percent>=100?'Teljesítve':'Nem teljesítve'} · Célon felül: ${fmt(g.extra)}</p><p>${g.reached||''}</p>`).join('') : '';

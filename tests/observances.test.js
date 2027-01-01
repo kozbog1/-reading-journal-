@@ -7,7 +7,7 @@ test('minden jeles nap egyedi helyi illusztrációval rendelkezik', () => {
   for (const event of OBSERVANCES) {
     const illustration = event.date.chineseNewYear ? getEventsForYear(2027).find(x => x.id === event.id).illustration : event.illustration;
     assert.ok(existsSync('public' + illustration), event.id);
-    assert.ok(event.alt && event.source && event.priority, event.id);
+    assert.ok(event.alt && event.source && Number.isFinite(event.priority), event.id);
   }
 });
 test('ütközéskor a magyar jeles nap az első, a többi lapozható', () => {

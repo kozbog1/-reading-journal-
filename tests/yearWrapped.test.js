@@ -106,7 +106,7 @@ test('a Wrapped tényleges naplóadatból számol sorozatot és csak feltétel e
   });
   assert.equal(metrics.longestStreak, 3);
   const slides = buildWrappedSlides(metrics);
-  assert.ok(slides.some(slide => slide.type === 'streak'));
+  assert.ok(slides.some(slide => slide.type === 'activity' && slide.details.streak.days === 3));
   assert.ok(slides.find(slide => slide.type === 'bookshelf').books.some(book => book.title === 'Második' && book.date === '2026-02-03'));
   const prior = { year: 2025, booksRead: 1, loggedPages: 80, coverage: { completedBooks: true, readingLog: true } };
   assert.equal(buildWrappedSlides(metrics, prior, [prior]).find(slide => slide.type === 'compare').metrics[0].value, 1);

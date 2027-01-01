@@ -18,6 +18,9 @@
 
 ## Jeles napok
 
+- Szeptember 10. a Születésnapom personal_event kategóriájú személyes ünnep, budapesti idő szerint. A jeles napi kártyán elsőbbséget élvez, csak a neve jelenhet meg, életkor és köszöntés nélkül.
+- A születésnapi fejléc és kártya helyi, szöveg nélküli Dreamy Pastel 3D WebP képet használ. Aktív szezonális esemény fejlécét nem írhatja felül.
+
 - A kínai újév a magyar ünnepekre vonatkozó korlátozás kifejezett kivétele. A dátumot a kínai naptárból kell meghatározni Europe/Budapest szerint, minden évben egyetlen napra.
 - A 12 állatjegy és az öt elem 60 éves ciklusa határozza meg a helyi WebP hátteret. A kártyán csak a Kínai újév és az adott év magyar megnevezése jelenjen meg. Aktív Wrapped esetén a kártya nyissa meg a Wrappedet.
 - A magyar ünnepek, emléknapok, hagyományok és nemzetközi jeles napok külön kategóriát és prioritást kapnak. A dátumokat Europe/Budapest szerint, évente kell kiszámítani.
@@ -34,6 +37,10 @@
 
 
 ## Wrapped részletes statisztikák
+
+- A részletes fejezetek a naplózott oldalakból és a tényleges befejezésekből számolnak. A hiányzó adatok kimaradnak, a holtversenyek megmaradnak.
+- A rekordoknál a borítók aránya változatlan. Az éves cél valódi százaléka meghaladhatja a 100%-ot, a gyűrű legfeljebb 100%-ig telik.
+- A fejezetek exportja 1080 × 1920 PNG, személyes azonosítók és navigáció nélkül. A mobilos lapozás és a billentyűzetes navigáció maradjon elérhető.
 - Az éves oldalszám a naplóból származik. Olvasónap az a dátum, amelyhez legalább egy oldal tartozik. A jövőbeli napok külön állapotot kapnak.
 - A papírköteg magassága oldalanként 0,05 mm becsléssel készül. A rekordok csak rendelkezésre álló adatokból számolhatók.
 - A célok tényleges százaléka 100% fölött is megjelenhet. A gyűrű kitöltése legfeljebb 100%.
