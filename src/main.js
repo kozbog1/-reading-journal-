@@ -1,3 +1,4 @@
+import { isOwnedShelfBook, shelfRowStatus } from './shelfOwnership.js';
 import './installBackToTop.js';
 import { paperHeight, buildReadingDetails } from './wrappedDetails.js';
 import { supabase } from './lib/supabaseClient.js';
@@ -1345,13 +1346,7 @@ function showBooksForSeries(seriesName) {
 }
 
 function renderShelf() {
-  const shelfBooks = books.filter(b =>
-    b.status === 'meglévő' ||
-    b.status === 'tervezem' ||
-    b.status === 'olvasom' ||
-    b.status === 'elolvasva' ||
-    (b.status === 'eves_terv' && !b.fromTbr)
-  );
+  const shelfBooks = books.filter(isOwnedShelfBook);
   // Normál nézetben a kívánságlista nem része a polcnak; kereséskor viszont
   // az összes mentett könyvet meg kell találni.
   let read = shelfSearchQuery ? books.slice() : shelfBooks;
@@ -1359,7 +1354,7 @@ function renderShelf() {
   // kiválasztott év polcán szereplő könyvek között.
   if (!shelfSearchQuery && currentYearFilter !== 'mind') {
     read = read.filter(b => b.status === 'eves_terv'
-      ? b.plannedYear === parseInt(currentYearFilter)
+      ? (!b.fromTbr || b.plannedYear === parseInt(currentYearFilter))
       : b.status !== 'elolvasva' || getYear(b.date) === parseInt(currentYearFilter));
   }
   if (shelfSearchQuery) {
@@ -1409,11 +1404,7 @@ function renderShelf() {
   ];
   if (shelfSearchQuery) rows.push({ status: 'kivansaglista', label: 'Kívánságlista' });
   shelf.innerHTML = rows.map(row => {
-    const rowBooks = read.filter(b => row.status === 'meglévő'
-      ? b.status === 'meglévő' || b.status === 'tervezem'
-      : row.status === 'kivansaglista'
-        ? b.status === 'kivansaglista' || (b.status === 'eves_terv' && b.fromTbr)
-        : b.status === row.status);
+    const rowBooks = read.filter(book => shelfRowStatus(book) === row.status);
     if (!rowBooks.length) return '';
     return `<div class="shelf-row"><div class="shelf-row-label">${row.label}</div><div class="shelf-row-books">${rowBooks.map(renderBook).join('')}</div></div>`;
   }).join('');
