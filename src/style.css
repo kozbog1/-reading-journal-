@@ -1269,3 +1269,7 @@ header{min-height:176px;padding-top:24px}
     align-self:start;align-content:start;gap:12px;
   }
 }
+
+/* Center the vector star independently of font metrics. */
+.seasonal-card-heading .summary-card-icon{display:grid!important;place-items:center!important}
+.summary-card-icon svg{display:block;width:19px;height:19px;flex:none}
