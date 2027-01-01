@@ -539,9 +539,9 @@ function renderSeasonalHero() {
   const hero = document.getElementById('seasonalHero');
   if (!hero) return;
   const today = getBudapestIsoDate();
-  const activeEvent = getSeasonEventForDate(today);
+  const newYear = getNewYearHeader(today);
+  const activeEvent = newYear ? null : getSeasonEventForDate(today);
   const season = SEASONS[activeEvent?.season || currentTheme] || SEASONS.winter;
-  const newYear = activeEvent ? null : getNewYearHeader(today);
   const christmas = activeEvent ? null : getChristmasHeader(today);
   const winter = season.id === 'winter' && !christmas && !newYear && !activeEvent ? WINTER_HEADER : null;
   const summer = season.id === 'summer' && !christmas && !newYear && !activeEvent ? SUMMER_HEADER : null;
