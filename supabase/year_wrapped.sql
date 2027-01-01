@@ -87,8 +87,8 @@ begin
   for p in select id, time_zone from public.profiles loop
     zone := case when exists(select 1 from pg_catalog.pg_timezone_names where name = p.time_zone) then p.time_zone else 'UTC' end;
     local_today := (clock_timestamp() at time zone zone)::date;
-    active_year := case when extract(month from local_today)=12 and extract(day from local_today)>=24 then extract(year from local_today)::integer
-                        when extract(month from local_today)=1 then extract(year from local_today)::integer-1 else null end;
+    active_year := case when extract(month from local_today)=12 and extract(day from local_today)=31 then extract(year from local_today)::integer
+                        when extract(month from local_today)=1 and extract(day from local_today)<=5 then extract(year from local_today)::integer-1 else null end;
 
     -- Backfill years for which real dated book, reading or challenge data exists.
     for target in
@@ -138,8 +138,8 @@ begin
     into zone from public.profiles p where p.id=uid;
   if zone is null then zone := 'UTC'; end if;
   local_today := (clock_timestamp() at time zone zone)::date;
-  target := case when extract(month from local_today)=12 and extract(day from local_today)>=24 then extract(year from local_today)::integer
-                 when extract(month from local_today)=1 then extract(year from local_today)::integer-1 else null end;
+  target := case when extract(month from local_today)=12 and extract(day from local_today)=31 then extract(year from local_today)::integer
+                 when extract(month from local_today)=1 and extract(day from local_today)<=5 then extract(year from local_today)::integer-1 else null end;
   if target is null then return; end if;
   snapshot := private.build_year_wrapped_payload(uid,target,zone);
   if snapshot is null then return; end if;

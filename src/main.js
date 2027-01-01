@@ -1776,7 +1776,7 @@ function renderWrappedArchive() {
     ].filter(Boolean).slice(0, 3);
     return `<article class="wrapped-archive-card" style="--wrapped-year-hue:${(year * 37) % 360}"><div class="wrapped-card-cover"><span>${year}</span><i>✦</i><b>READING<br>JOURNAL</b></div><div class="wrapped-card-info"><h3>${year} Wrapped</h3><div class="wrapped-card-metrics">${highlights.map(item => `<span>${escapeHtml(item)}</span>`).join('')}</div><button type="button" class="wrapped-year-button" data-year="${year}">Megnyitás <span>→</span></button></div></article>`;
   }).join('');
-  screen.innerHTML = `<div class="wrapped-archive wrapped-archive-full"><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><div class="wrapped-internal-nav"><button type="button" class="active" data-wrapped-mode="wrapped_archive">Éves archívum</button><button type="button" data-wrapped-mode="wrapped_compare">Évek összehasonlítása</button></div><p class="wrapped-eyebrow">ÉVRŐL ÉVRE</p><h2>Wrapped archívum</h2><p>A lezárt, eltárolt olvasóéveid.</p>${cards ? `<div class="wrapped-archive-grid">${cards}</div>` : '<div class="wrapped-empty-state"><span>✦</span><h3>Még nincs korábbi Wrapped</h3><p>Az első összefoglalód december 24-én jelenik meg. A lezárt évek később itt maradnak elérhetők.</p></div>'}</div>`;
+  screen.innerHTML = `<div class="wrapped-archive wrapped-archive-full"><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><div class="wrapped-internal-nav"><button type="button" class="active" data-wrapped-mode="wrapped_archive">Éves archívum</button><button type="button" data-wrapped-mode="wrapped_compare">Évek összehasonlítása</button></div><p class="wrapped-eyebrow">ÉVRŐL ÉVRE</p><h2>Wrapped archívum</h2><p>A lezárt, eltárolt olvasóéveid.</p>${cards ? `<div class="wrapped-archive-grid">${cards}</div>` : '<div class="wrapped-empty-state"><span>✦</span><h3>Még nincs korábbi Wrapped</h3><p>Az első összefoglalód december 31-én jelenik meg. A lezárt évek később itt maradnak elérhetők.</p></div>'}</div>`;
   screen.querySelector('.wrapped-close').addEventListener('click', closeYearWrapped);
   screen.querySelectorAll('[data-wrapped-mode]').forEach(button => button.addEventListener('click', () => openYearWrapped(button.dataset.wrappedMode)));
   screen.querySelectorAll('.wrapped-year-button').forEach(button => button.addEventListener('click', () => {
@@ -1854,7 +1854,7 @@ function openYearWrapped(mode = 'wrapped') {
   if (mode === 'wrapped_compare') { renderWrappedComparison(); return; }
   const year = getActiveWrappedYear(getLocalIsoDate(new Date(), wrappedTimeZone));
   if (year == null) {
-    screen.innerHTML = '<div class="wrapped-archive"><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><h2>A Wrapped jelenleg az archívumban érhető el</h2><p>Az éves összefoglaló december 31-től január 15-ig jelenik meg a főoldalon.</p></div>';
+    screen.innerHTML = '<div class="wrapped-archive"><button class="wrapped-close" type="button" aria-label="Bezárás">×</button><h2>A Wrapped jelenleg az archívumban érhető el</h2><p>Az éves összefoglaló december 31-től január 5-ig jelenik meg a főoldalon.</p></div>';
     screen.querySelector('.wrapped-close').addEventListener('click', closeYearWrapped);
     return;
   }

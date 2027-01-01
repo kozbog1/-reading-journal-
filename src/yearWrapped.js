@@ -23,8 +23,8 @@ export function getLocalIsoDate(value = new Date(), timeZone) {
 export function getActiveWrappedYear(localDate = getIsoDate(new Date())) {
   if (!localDate || !/^\d{4}-\d{2}-\d{2}$/.test(localDate)) return null;
   const [year, month, day] = localDate.split('-').map(Number);
-  if (month === 12 && day >= 24) return year;
-  if (month === 1) return year - 1;
+  if (month === 12 && day === 31) return year;
+  if (month === 1 && day <= 5 && day >= 1) return year - 1;
   return null;
 }
 

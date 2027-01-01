@@ -13,7 +13,7 @@
 - A Wrapped önálló Dreamy Pastel 3D arculatot használjon, a főoldali témától függetlenül.
 - A paletta levendula, orgona, pasztellrózsaszín, jégkék, pasztellarany és krémfehér. Használjunk meglévő évszakos és eventillusztrációkat.
 - Csak tényleges statisztikák, mértékegységek és funkcionális feliratok jelenjenek meg. A nem teljesített eventjutalmak maradjanak rejtve.
-- A Wrapped december 24-től január 31. végéig érhető el Europe/Budapest idő szerint. Február 1-től az archívum szolgálja ki a lezárt éveket.
+- A Wrapped december 31-től január 5. végéig érhető el Europe/Budapest idő szerint. Január 6-tól az archívum szolgálja ki a lezárt éveket.
 - A finom animációk tartsák tiszteletben a prefers-reduced-motion beállítást. A könyvborítók maradjanak változatlanok.
 
 ## Jeles napok

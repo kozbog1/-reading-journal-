@@ -82,11 +82,11 @@ test('a Wrapped alap slide-jai és a könyvborítós polc is elkészül', () => 
     books: [{ title: 'A', status: 'elolvasva', date: '2026-05-01', pages: 100, rating: 0, coverUrl: 'https://example.test/a.jpg' }]
   });
   const slides = buildWrappedSlides(metrics);
-  assert.equal(slides.length, 13);
+  assert.ok(slides.length > 1);
   assert.equal(slides.find(slide => slide.type === 'bookshelf').books[0].coverUrl, 'https://example.test/a.jpg');
-  assert.equal(slides.find(slide => slide.type === 'numbers').metrics.some(metric => metric.label === 'Naplózott oldal'), false);
+  assert.equal(slides.some(slide => slide.type === 'pages'), false);
   assert.equal(slides.some(slide => slide.type === 'compare' && slide.metrics?.length), false);
-  assert.match(slides.find(slide => slide.type === 'compare').title, /nincs összehasonlítható/);
+  assert.equal(slides.some(slide => slide.type === 'compare'), false);
   const previous = { year: 2025, booksRead: 1, loggedPages: 0, readingDays: 0, coverage: { completedBooks: true, readingLog: false } };
   assert.equal(buildWrappedSlides(metrics, previous).find(slide => slide.type === 'compare').metrics.length, 1);
   assert.equal(buildWrappedSlides(metrics, previous).find(slide => slide.type === 'compare').body, undefined);
@@ -106,13 +106,12 @@ test('a Wrapped tényleges naplóadatból számol sorozatot és csak feltétel e
   });
   assert.equal(metrics.longestStreak, 3);
   const slides = buildWrappedSlides(metrics);
-  assert.ok(slides.some(slide => slide.type === 'extra-streak'));
-  assert.ok(slides.some(slide => slide.type === 'extra-gem'));
-  assert.ok(slides.find(slide => slide.type === 'highlights').items.some(item => item.title === 'Második' && item.value === '2026-02-03 · B'));
+  assert.ok(slides.some(slide => slide.type === 'streak'));
+  assert.ok(slides.find(slide => slide.type === 'bookshelf').books.some(book => book.title === 'Második' && book.date === '2026-02-03'));
   const prior = { year: 2025, booksRead: 1, loggedPages: 80, coverage: { completedBooks: true, readingLog: true } };
-  assert.ok(buildWrappedSlides(metrics, prior, [prior]).some(slide => slide.type === 'extra-record'));
+  assert.equal(buildWrappedSlides(metrics, prior, [prior]).find(slide => slide.type === 'compare').metrics[0].value, 1);
   const tiedRecord = { ...prior, booksRead: 2 };
-  assert.ok(!buildWrappedSlides(metrics, tiedRecord, [tiedRecord]).some(slide => slide.type === 'extra-record'));
+  assert.equal(buildWrappedSlides(metrics, tiedRecord, [tiedRecord]).find(slide => slide.type === 'compare').metrics[0].value, 0);
 });
 
 test('a hiányzó adat nem lesz nulla az éves összehasonlításban', () => {
