@@ -681,7 +681,7 @@ function renderSeasonalDashboard() {
   const currentReads = books.filter(book => book.status === 'olvasom');
   const recent = books.filter(book => book.status === 'elolvasva').slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 4);
   const year = Number(getBudapestIsoDate().slice(0, 4));
-  const planned = books.filter(book => book.status === 'eves_terv' && Number(book.plannedYear) === year);
+  const planned = books.filter(book => book.plannedMonth != null && Number(book.plannedYear) === year && book.status !== 'kivansaglista');
   const bookThumb = (book, className = '') => book.coverUrl
     ? `<img class="${className}" src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)} borító" loading="lazy" decoding="async">`
     : `<span class="dashboard-cover-fallback ${className}">${escapeHtml((book.title || '?').slice(0, 1).toLocaleUpperCase('hu-HU'))}</span>`;
@@ -1069,15 +1069,16 @@ async function addBook() {
   const fromTbrValue = ['kivansaglista', 'eves_terv_kivansaglista'].includes(statusSelection);
 
   const existingBook = editingId ? books.find(b => b.id === editingId) : null;
-  const completedPlannedBook = status === 'elolvasva'
-    && existingBook?.plannedMonth
-    && existingBook?.plannedYear;
+  // Keep the plan assignment while a planned book moves through reading and completion.
+  const keepPlan = ['meglévő', 'olvasom', 'elolvasva'].includes(status)
+    && existingBook?.plannedMonth != null
+    && existingBook?.plannedYear != null;
   const fields = {
     title, author, pages, status, rating, date, note, genres, series,
     fromTbr: fromTbrValue,
     pagesRead: status === 'olvasom' ? pagesRead : 0,
-    plannedMonth: status === 'eves_terv' ? plannedMonth : (completedPlannedBook ? existingBook.plannedMonth : null),
-    plannedYear: status === 'eves_terv' ? plannedYear : (completedPlannedBook ? existingBook.plannedYear : null)
+    plannedMonth: status === 'eves_terv' ? plannedMonth : (keepPlan ? existingBook.plannedMonth : null),
+    plannedYear: status === 'eves_terv' ? plannedYear : (keepPlan ? existingBook.plannedYear : null)
   };
 
   const addBtn = document.getElementById('addBtn');
@@ -1560,7 +1561,7 @@ function renderPlanView() {
   ])].sort((a, b) => a - b);
   if (!years.includes(currentPlanYear)) currentPlanYear = nowYear;
 
-  const yearBooks = books.filter(b => ['eves_terv', 'elolvasva'].includes(b.status) && b.plannedYear === currentPlanYear);
+  const yearBooks = books.filter(b => b.plannedYear === currentPlanYear && b.plannedMonth != null && b.status !== 'kivansaglista');
   const renderMonth = (name, idx) => {
       const monthNum = idx + 1;
       const monthBooks = yearBooks.filter(b => b.plannedMonth === monthNum);
