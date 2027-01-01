@@ -1967,7 +1967,9 @@ function showWrappedSlides(metrics, year, archived = false, previousMetrics = nu
     const items = slide.items?.length ? `<ol class="wrapped-story-list">${slide.items.map(item => `<li>${item.rank ? `<b class="wrapped-rank">${item.rank}</b>` : '<i class="wrapped-list-mark">✦</i>'}<span>${item.isBook ? wrappedBookTitle(item.title, item.author) : escapeHtml(item.title || String(item))}</span>${item.value ? `<small>${escapeHtml(item.value)}</small>` : ''}</li>`).join('')}</ol>` : '';
     const bookShelf = slide.type === 'bookshelf' && slide.books?.length ? `<div class="wrapped-bookshelf-scroll"><div class="wrapped-bookshelf">${Array.from({ length: Math.ceil(slide.books.length / 4) }, (_, rowIndex) => `<div class="wrapped-bookshelf-row">${slide.books.slice(rowIndex * 4, rowIndex * 4 + 4).map(book => `<article class="wrapped-shelf-book" title="${escapeHtml(`${book.title}${book.author ? ` · ${book.author}` : ''}`)}"><div class="wrapped-shelf-cover">${book.coverUrl ? `<img src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)} borító" loading="lazy" decoding="async">` : `<span>${escapeHtml(book.title)}</span>`}</div><div class="wrapped-shelf-caption"><strong>${bookTitleButton(book)}</strong>${book.author ? `<small>${escapeHtml(book.author)}</small>` : ''}</div></article>`).join('')}</div>`).join('')}</div></div>` : '';
     const personality = slide.type === 'personality' ? '<div class="wrapped-personality-mark" aria-hidden="true">✦</div>' : '';
-    const yearMark = slide.type === 'cover' ? `<div class="wrapped-year-mark">${escapeHtml(String(slide.year || year))}</div>` : '';
+    const coverYear = Number(slide.year || year);
+    const hideCoverYear = coverYear === 2027 && getBudapestIsoDate() >= '2027-01-02';
+    const yearMark = slide.type === 'cover' && !hideCoverYear ? `<div class="wrapped-year-mark">${escapeHtml(String(coverYear))}</div>` : '';
     const artFiles = { spring: '/spring-meadow.webp', summer: '/summer-seaside.webp', autumn: '/autumn-sunflowers.webp', winter: '/winter-snowflakes.webp' };
     const visual = slide.type === 'cover'
       ? '<img class="wrapped-cover-art" src="/wrapped-cover.webp" alt="">'
