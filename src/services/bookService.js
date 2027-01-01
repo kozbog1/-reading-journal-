@@ -1,5 +1,17 @@
 import { supabase } from '../lib/supabaseClient.js';
 
+// Older Supabase schemas may not yet have reading_start_date. Keep new dates
+// locally until the migration is applied, while allowing other edits to save.
+const startDateKey = id => 'reading-journal-start-date:' + id;
+function localStartDate(id, value) {
+  try {
+    if (value) localStorage.setItem(startDateKey(id), value);
+    return localStorage.getItem(startDateKey(id)) || null;
+  } catch { return null; }
+}
+function missingStartColumn(error) {
+  return ['PGRST204','42703'].includes(error?.code) && /reading_start_date/.test(error?.message || '');
+}
 function rowToBook(row) {
   return {
     id: row.id,
@@ -14,7 +26,7 @@ function rowToBook(row) {
     fromTbr: row.from_tbr || false,
     series: row.series || [],
     pagesRead: row.pages_read || 0,
-    startDate: row.reading_start_date || null,
+    startDate: row.reading_start_date || localStartDate(row.id),
     plannedMonth: row.planned_month,
     plannedYear: row.planned_year,
     coverPath: row.cover_path || null,
@@ -53,28 +65,29 @@ export async function listBooks(userId) {
   return data.map(rowToBook);
 }
 
+async function saveBookRow(row, id = null) {
+  const write = payload => {
+    const query = supabase.from('books');
+    return (id ? query.update(payload).eq('id', id) : query.insert(payload)).select().single();
+  };
+  let result = await write(row);
+  if (missingStartColumn(result.error)) {
+    const { reading_start_date, ...compatibleRow } = row;
+    result = await write(compatibleRow);
+    if (!result.error && result.data && reading_start_date) localStartDate(result.data.id, reading_start_date);
+  }
+  if (result.error) throw result.error;
+  return rowToBook(result.data);
+}
+
 export async function insertBook(book, userId) {
-  const row = bookToRow(book, userId);
-  const { data, error } = await supabase
-    .from('books')
-    .insert(row)
-    .select()
-    .single();
-  if (error) throw error;
-  return rowToBook(data);
+  return saveBookRow(bookToRow(book, userId));
 }
 
 export async function updateBook(id, book, userId) {
   const row = bookToRow(book, userId);
   row.updated_at = new Date().toISOString();
-  const { data, error } = await supabase
-    .from('books')
-    .update(row)
-    .eq('id', id)
-    .select()
-    .single();
-  if (error) throw error;
-  return rowToBook(data);
+  return saveBookRow(row, id);
 }
 
 export async function deleteBookRow(id) {
