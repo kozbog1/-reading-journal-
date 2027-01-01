@@ -1,4 +1,5 @@
 import { isOwnedShelfBook, shelfRowStatus } from './shelfOwnership.js';
+import { splitBookAuthors, authorIdentity } from './bookAuthors.js';
 import './installBackToTop.js';
 import { paperHeight, buildReadingDetails } from './wrappedDetails.js';
 import { supabase } from './lib/supabaseClient.js';
@@ -907,6 +908,32 @@ function renderSeriesTags() {
   });
 }
 
+let pendingAuthors = [];
+function renderAuthorTags() {
+  const wrap = document.getElementById('authorTags');
+  wrap.innerHTML = pendingAuthors.map((name, i) => `<span class="series-tag">${escapeHtml(name)}<button type="button" data-remove-author="${i}" aria-label="Szerző eltávolítása">×</button></span>`).join('');
+  wrap.querySelectorAll('[data-remove-author]').forEach(button => button.addEventListener('click', () => {
+    pendingAuthors.splice(Number(button.dataset.removeAuthor), 1);
+    renderAuthorTags();
+  }));
+}
+function commitAuthorInput() {
+  const input = document.getElementById('f-author');
+  const name = input.value.trim().replace(/\s+/g, ' ');
+  if (name && !pendingAuthors.some(a => a.toLocaleLowerCase('hu-HU') === name.toLocaleLowerCase('hu-HU'))) {
+    pendingAuthors.push(name);
+    renderAuthorTags();
+  }
+  input.value = '';
+}
+document.getElementById('addAuthorBtn').addEventListener('click', () => {
+  commitAuthorInput();
+  document.getElementById('f-author').focus();
+});
+document.getElementById('f-author').addEventListener('keydown', event => {
+  if (event.key === 'Enter') { event.preventDefault(); commitAuthorInput(); }
+});
+
 function commitSeriesInputs(showEmptyError = false) {
   const nameInput = document.getElementById('f-series-input');
   const numberInput = document.getElementById('f-series-number');
@@ -952,6 +979,8 @@ let pendingSeries = [];
 function resetAddForm() {
   document.getElementById('f-title').value = '';
   document.getElementById('f-author').value = '';
+  pendingAuthors = [];
+  renderAuthorTags();
   document.getElementById('f-pages').value = '';
   document.getElementById('f-rating').value = '0';
   document.getElementById('f-date').value = '';
@@ -997,7 +1026,9 @@ function startEditBook(id) {
   editingId = id;
   editingCoverPath = b.coverPath || null;
   document.getElementById('f-title').value = b.title || '';
-  document.getElementById('f-author').value = b.author || '';
+  document.getElementById('f-author').value = '';
+  pendingAuthors = splitBookAuthors(b.author);
+  renderAuthorTags();
   document.getElementById('f-pages').value = b.pages || '';
   const statusChoice = selectionFromBook(b);
   document.getElementById('f-status').value = statusChoice.category;
@@ -1047,7 +1078,8 @@ document.getElementById('cancelEditBtn').addEventListener('click', resetAddForm)
 
 async function addBook() {
   const title = document.getElementById('f-title').value.trim();
-  const author = document.getElementById('f-author').value.trim();
+  commitAuthorInput();
+  const author = pendingAuthors.join('; ');
   const pages = parseInt(document.getElementById('f-pages').value) || 0;
   const statusSelection = selectedStatusForBookForm();
   const status = storedStatusFromSelection(statusSelection);
@@ -1062,10 +1094,10 @@ async function addBook() {
   if (!title) { showToast('Add meg legalább a könyv címét.', 'error'); return; }
   const normalizeBookIdentity = value => (value || '').normalize('NFC').trim().toLocaleLowerCase('hu-HU').replace(/\s+/g, ' ');
   const normalizedTitle = normalizeBookIdentity(title);
-  const normalizedAuthor = normalizeBookIdentity(author);
+  const normalizedAuthor = authorIdentity(author);
   const duplicate = books.find(book => book.id !== editingId
     && normalizeBookIdentity(book.title) === normalizedTitle
-    && normalizeBookIdentity(book.author) === normalizedAuthor);
+    && authorIdentity(book.author) === normalizedAuthor);
   if (duplicate) {
     showToast(`Ez a könyv már szerepel a naplódban: „${duplicate.title}”${duplicate.author ? ` – ${duplicate.author}` : ''}.`, 'error');
     return;

@@ -50,7 +50,7 @@ export function buildReadingDetails(year,{books=[],readingLog=[],annualGoals=[]}
  });
  return {pages,days:days.length,books:completed.length,averageDaily:days.length?pages/days.length:null,averageBook:lengths.length?lengths.reduce((a,b)=>a+b,0)/lengths.length:null,
   paperMm:pages/2*0.1,calendar,totalDays,unread:totalDays-days.length,percent:totalDays?days.length/totalDays*100:0,streak,weekdays,months,bestPages:best('pages'),bestBooks:best('books'),bestDays:best('days'),
-  records,authors:counts(completed.map(b=>b.author)),genres:counts(completed.flatMap(b=>[...new Set(b.genres||[])])),
+  records,authors:counts(completed.flatMap(b=>[...new Set(splitBookAuthors(b.author))])),genres:counts(completed.flatMap(b=>[...new Set(b.genres||[])])),
   dailyRecord:dailyBest?{pages:dailyBest,dates:days.filter(([,p])=>p===dailyBest).map(([d])=>d)}:null,
   weeklyRecord:bestWeek?{pages:bestWeek,dates:[...weeks].filter(([,p])=>p===bestWeek).map(([d])=>d)}:null,goals};
 }
@@ -59,3 +59,4 @@ export function paperHeight(mm) {
  return {value,unit};
 }
 
+import { splitBookAuthors } from './bookAuthors.js';
