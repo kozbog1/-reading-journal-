@@ -1218,6 +1218,14 @@ header{min-height:176px;padding-top:24px}
 .observance-details h3{margin:0;overflow-wrap:anywhere}
 .observance-nav{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px}
 .observance-nav button{border:1px solid currentColor;background:transparent;color:inherit;border-radius:50%;width:28px;height:28px;cursor:pointer}
+.observance-card.observance-chinese{
+  background-image:linear-gradient(90deg,rgba(255,244,229,.96),rgba(255,244,229,.83) 43%,rgba(255,244,229,.1) 78%),var(--observance-background);
+  background-size:cover;background-position:center 45%;color:#793e48;
+  min-height:110px;border-color:#eacb88;overflow:hidden;
+}
+.observance-chinese .observance-details h3,.observance-chinese .observance-details p{color:#793e48}
+.observance-chinese .observance-details p{margin:4px 0;font-size:13px}
+.wrapped-home-card[hidden]{display:none!important}
 @media(max-width:700px){.home-feature-row{grid-template-columns:1fr}.observance-art{width:64px;height:64px}}
 
 /* Scheduled event hero takes precedence over all seasonal and holiday backgrounds. */

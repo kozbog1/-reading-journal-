@@ -658,16 +658,28 @@ function renderSeasonalDecoration() {
   const date = getBudapestIsoDate();
   if (date !== observanceDate) { observanceDate = date; observanceIndex = 0; }
   const events = getEventsForDate(date, eventPreferences);
+  const wrappedCard = document.querySelector('.wrapped-home-card');
+  if (wrappedCard) wrappedCard.hidden = false;
   if (!events.length) { container.innerHTML = ''; container.hidden = true; updateHomeFeatureRow(); return; }
   observanceIndex = Math.min(observanceIndex, events.length - 1);
   const event = events[observanceIndex];
+  if (wrappedCard) wrappedCard.hidden = event.id === 'kinai-ujev';
+  const wrappedYear = getActiveWrappedYear(date);
   container.hidden = false;
   updateHomeFeatureRow();
-  container.innerHTML = `<article class="seasonal-summary-card observance-card">
-    <img class="observance-art" src="${escapeHtml(event.illustration)}" alt="${escapeHtml(event.alt)}" decoding="async">
+  container.innerHTML = `<article class="seasonal-summary-card observance-card${event.yearLabel ? ' observance-chinese' : ''}"${event.yearLabel ? ` style="--observance-background:url('${escapeHtml(event.illustration)}')"` : ''}${event.yearLabel && wrappedYear != null ? ' role="button" tabindex="0" aria-label="Kínai újév – Wrapped megnyitása" data-chinese-open-wrapped' : ''}>
+    ${event.yearLabel ? '' : `<img class="observance-art" src="${escapeHtml(event.illustration)}" alt="${escapeHtml(event.alt)}" decoding="async">`}
     <div class="observance-details"><h3>${escapeHtml(event.title)}</h3>
+    ${event.yearLabel ? `<p>${escapeHtml(event.yearLabel)}</p>` : ''}
     ${events.length > 1 ? `<div class="observance-nav"><button type="button" data-observance-step="-1" aria-label="Előző jeles nap">←</button><span>${observanceIndex + 1} / ${events.length}</span><button type="button" data-observance-step="1" aria-label="Következő jeles nap">→</button></div>` : ''}</div>
     </article>`;
+  const chineseCard = container.querySelector('[data-chinese-open-wrapped]');
+  chineseCard?.addEventListener('click', event => { if (!event.target.closest('button')) openYearWrapped('wrapped'); });
+  chineseCard?.addEventListener('keydown', event => {
+    if (event.target === chineseCard && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault(); openYearWrapped('wrapped');
+    }
+  });
   container.querySelectorAll('[data-observance-step]').forEach(button => button.addEventListener('click', () => {
     observanceIndex = (observanceIndex + Number(button.dataset.observanceStep) + events.length) % events.length;
     renderSeasonalDecoration();

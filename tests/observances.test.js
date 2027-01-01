@@ -5,7 +5,8 @@ import { OBSERVANCES, getEventsForDate, getEventsForYear } from '../src/seasonal
 test('minden jeles nap egyedi helyi illusztrációval rendelkezik', () => {
   assert.equal(new Set(OBSERVANCES.map(x => x.id)).size, OBSERVANCES.length);
   for (const event of OBSERVANCES) {
-    assert.ok(existsSync('public' + event.illustration), event.id);
+    const illustration = event.date.chineseNewYear ? getEventsForYear(2027).find(x => x.id === event.id).illustration : event.illustration;
+    assert.ok(existsSync('public' + illustration), event.id);
     assert.ok(event.alt && event.source && event.priority, event.id);
   }
 });

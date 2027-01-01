@@ -1,3 +1,5 @@
+import { getChineseNewYear } from './chineseNewYear.js';
+
 export const EVENT_CATEGORIES = [
   { id: 'holidays', label: 'Magyar ünnepnapok' },
   { id: 'worldDays', label: 'Nemzetközi világnapok' },
@@ -39,6 +41,7 @@ const fixed = [
  ['szilveszter','Szilveszter','tradition','12-31','Tűzijáték és aranycsillagok']
 ].map(([id,title,kind,date,subject]) => entry(id,title,kind,{ fixed: date },subject));
 const movable = [
+ ['kinai-ujev','Kínai újév','tradition',{ chineseNewYear: true },'Kínai állatövi állat, lampionok és virágzó ágak'],
  ['hamvazoszerda','Hamvazószerda','tradition',{ easter: -46 },'Hamukereszt és hamutál'],
  ['viragvasarnap','Virágvasárnap','tradition',{ easter: -7 },'Barkaágak'],
  ['nagypentek','Nagypéntek','public',{ easter: -2 },'Egyszerű kereszt lila lepelben'],
@@ -98,6 +101,7 @@ export function getEasterSunday(year) {
 }
 function shift(date, days) { return iso(new Date(new Date(date + 'T00:00:00Z').getTime() + days*86400000)); }
 function resolveDate(rule, year) {
+  if (rule.chineseNewYear) return getChineseNewYear(year).date;
   if (rule.fixed) return year + '-' + rule.fixed;
   if (rule.easter != null) return shift(getEasterSunday(year), rule.easter);
   if (rule.sunday) {
@@ -111,7 +115,13 @@ function resolveDate(rule, year) {
   return shift(fourth,-7*(4-rule.advent));
 }
 export function getEventsForYear(year) {
-  return OBSERVANCES.filter(item => item.active).map(item => ({ ...item, date: resolveDate(item.date,year) }))
+  return OBSERVANCES.filter(item => item.active).map(item => {
+    if (item.date.chineseNewYear) {
+      const chinese = getChineseNewYear(year);
+      return { ...item, ...chinese, alt: 'Kínai újév · ' + chinese.yearLabel };
+    }
+    return { ...item, date: resolveDate(item.date,year) };
+  })
     .sort((a,b) => a.date.localeCompare(b.date) || a.priority-b.priority || a.id.localeCompare(b.id));
 }
 export function getEventsForDate(date, preferences = DEFAULT_EVENT_PREFERENCES) {

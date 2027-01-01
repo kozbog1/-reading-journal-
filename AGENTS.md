@@ -17,6 +17,9 @@
 - A finom animációk tartsák tiszteletben a prefers-reduced-motion beállítást. A könyvborítók maradjanak változatlanok.
 
 ## Jeles napok
+
+- A kínai újév a magyar ünnepekre vonatkozó korlátozás kifejezett kivétele. A dátumot a kínai naptárból kell meghatározni Europe/Budapest szerint, minden évben egyetlen napra.
+- A 12 állatjegy és az öt elem 60 éves ciklusa határozza meg a helyi WebP hátteret. A kártyán csak a Kínai újév és az adott év magyar megnevezése jelenjen meg. Aktív Wrapped esetén a kártya nyissa meg a Wrappedet.
 - A magyar ünnepek, emléknapok, hagyományok és nemzetközi jeles napok külön kategóriát és prioritást kapnak. A dátumokat Europe/Budapest szerint, évente kell kiszámítani.
 - Minden jeles naphoz saját, egységes Dreamy Pastel 3D, helyi, optimalizált, lehetőleg átlátszó WebP illusztráció tartozzon. Emléknapokon visszafogott, tiszteletteljes megjelenést használjunk.
 - A Wrapped mellett csak az aktuális jeles nap neve és illusztrációja jelenjen meg. Az azonos napra eső események legyenek lapozhatók. Üres állapotban a régió ne foglaljon helyet.
