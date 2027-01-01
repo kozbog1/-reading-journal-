@@ -14,6 +14,7 @@ function rowToBook(row) {
     fromTbr: row.from_tbr || false,
     series: row.series || [],
     pagesRead: row.pages_read || 0,
+    startDate: row.reading_start_date || null,
     plannedMonth: row.planned_month,
     plannedYear: row.planned_year,
     coverPath: row.cover_path || null,
@@ -35,6 +36,7 @@ function bookToRow(book, userId) {
     from_tbr: book.fromTbr || false,
     series: book.series || [],
     pages_read: book.pagesRead || 0,
+    reading_start_date: book.startDate || null,
     planned_month: book.plannedMonth || null,
     planned_year: book.plannedYear || null,
     cover_path: book.coverPath || null

@@ -99,6 +99,7 @@ export function buildYearWrappedMetrics(year, { books = [], readingLog = [], cha
     title: book.title,
     author: book.author || '',
     date: getLocalIsoDate(book.date, timeZone),
+    startDate: book.startDate || null,
     pages: numeric(book.pages),
     rating: numeric(book.rating),
     genres: Array.isArray(book.genres) ? book.genres.filter(Boolean) : [],

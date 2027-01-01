@@ -236,3 +236,6 @@ grant select on public.year_wrapped to authenticated;
 
 -- The private payload builder and idempotent pg_cron scheduling are in
 -- supabase/year_wrapped.sql so they can be reviewed/deployed independently.
+
+-- Book reading start date
+alter table public.books add column if not exists reading_start_date date;

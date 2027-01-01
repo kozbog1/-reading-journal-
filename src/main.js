@@ -1079,6 +1079,7 @@ async function addBook() {
     title, author, pages, status, rating, date, note, genres, series,
     fromTbr: fromTbrValue,
     pagesRead: status === 'olvasom' ? pagesRead : 0,
+    startDate: existingBook?.startDate || (status === 'olvasom' && pagesRead > 0 ? getBudapestIsoDate() : null),
     plannedMonth: status === 'eves_terv' ? plannedMonth : (keepPlan ? existingBook.plannedMonth : null),
     plannedYear: status === 'eves_terv' ? plannedYear : (keepPlan ? existingBook.plannedYear : null)
   };
@@ -1536,11 +1537,15 @@ function renderList() {
     inp.addEventListener('change', async () => {
       const book = books.find(b => b.id === inp.dataset.progressId);
       if (!book) return;
-      book.pagesRead = parseInt(inp.value) || 0;
+      const previous = { pagesRead: book.pagesRead, startDate: book.startDate };
+      book.pagesRead = Math.max(0, parseInt(inp.value) || 0);
+      if (book.pagesRead > 0 && !book.startDate) book.startDate = getBudapestIsoDate();
       try {
         await bookService.updateBook(book.id, book, currentUser.id);
         showToast('Előrehaladás elmentve.', 'success');
       } catch (e) {
+        Object.assign(book, previous);
+        inp.value = book.pagesRead || '';
         console.error(e);
         showToast('Nem sikerült menteni az előrehaladást.', 'error');
       }
