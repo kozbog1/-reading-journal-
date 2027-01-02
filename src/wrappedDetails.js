@@ -50,7 +50,7 @@ export function buildReadingDetails(year,{books=[],readingLog=[],annualGoals=[]}
   return {...g,target,actual,percent:Math.round(actual/target*100),extra:Math.max(0,actual-target),reached};
  });
  return {pages,days:days.length,books:completed.length,averageDaily:days.length?pages/days.length:null,averageBook:lengths.length?lengths.reduce((a,b)=>a+b,0)/lengths.length:null,
-  paperMm:pages*0.08,calendar,totalDays,unread:totalDays-days.length,percent:totalDays?days.length/totalDays*100:0,streak,weekdays,months,bestPages:best('pages'),bestBooks:best('books'),bestDays:best('days'),
+  paperMm:pages/2*0.08,calendar,totalDays,unread:totalDays-days.length,percent:totalDays?days.length/totalDays*100:0,streak,weekdays,months,bestPages:best('pages'),bestBooks:best('books'),bestDays:best('days'),
   records,authors:counts(completed.flatMap(b=>[...new Set(splitBookAuthors(b.author))])),genres:counts(completed.flatMap(b=>[...new Set(b.genres||[])])),
   monthlyRecords:{pages:best('pages'),books:best('books'),maxPages:Math.max(0,...months.map(m=>m.pages)),maxBooks:Math.max(0,...months.map(m=>m.books))},
   dailyRecord:dailyBest?{pages:dailyBest,dates:days.filter(([,p])=>p===dailyBest).map(([d])=>d)}:null,
@@ -60,6 +60,12 @@ export function paperHeight(mm) {
  const [value,unit]=mm>=1000?[mm/1000,'m']:mm>=10?[mm/10,'cm']:[mm,'mm'];
  return {value,unit};
 }
+export function paperStackGraphic(mm) {
+ const height=Math.round(12+84*Math.min(1,Math.log1p(Math.max(0,mm)/10)/Math.log1p(1000/10)));
+ const y=108-height;
+ return {height,y,svg:`<svg viewBox="0 0 192 120" role="presentation" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="paper-lines" width="1" height="3" patternUnits="userSpaceOnUse"><rect width="1" height="3" fill="#fff6e8"/><path d="M0 0H1" stroke="#cbb9d5" stroke-width="1"/></pattern><filter id="paper-shadow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs><rect x="10" y="106" width="155" height="5" rx="2" fill="#b19acb" opacity=".55" filter="url(#paper-shadow)"/><rect x="10" y="${y}" width="155" height="${height}" fill="url(#paper-lines)" stroke="#d6c6df"/><path d="M173 ${y}h12 M179 ${y}V108 M173 108h12" fill="none" stroke="currentColor" stroke-width="2"/></svg>`};
+}
+export const formatPaperHeight = value => new Intl.NumberFormat('hu-HU',{maximumFractionDigits:2}).format(value);
 
 
 // Older archived snapshots may contain totals without the underlying daily log.
@@ -73,7 +79,7 @@ export function getWrappedPaperSummary(metrics) {
    .map(b => Number(b.pages)).filter(n => Number.isFinite(n) && n > 0);
  return {
   ...details, pages, days, books,
-  paperMm: pages * 0.08,
+  paperMm: pages / 2 * 0.08,
   averageDaily: details?.averageDaily ?? (days > 0 ? pages / days : null),
   averageBook: details?.averageBook ?? (lengths.length ? lengths.reduce((a,b)=>a+b,0)/lengths.length : null)
  };

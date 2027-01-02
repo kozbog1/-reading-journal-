@@ -44,6 +44,6 @@
 - A rekordoknál a borítók aránya változatlan. Az éves cél valódi százaléka meghaladhatja a 100%-ot, a gyűrű legfeljebb 100%-ig telik.
 - A fejezetek exportja 1080 × 1920 PNG, személyes azonosítók és navigáció nélkül. A mobilos lapozás és a billentyűzetes navigáció maradjon elérhető.
 - Az éves oldalszám a naplóból származik. Olvasónap az a dátum, amelyhez legalább egy oldal tartozik. A jövőbeli napok külön állapotot kapnak.
-- A papírköteg magassága oldalanként 0,08 mm becsléssel készül. A rekordok csak rendelkezésre álló adatokból számolhatók.
+- A papírköteg magassága fizikai laponként 0,08 mm becsléssel készül, laponként két könyvoldallal. A rekordok csak rendelkezésre álló adatokból számolhatók.
 - A célok tényleges százaléka 100% fölött is megjelenhet. A gyűrű kitöltése legfeljebb 100%.
 - A Wrapped képexport 1080 × 1920 képpontos PNG legyen. Személyes azonosítókat ne tartalmazzon.
