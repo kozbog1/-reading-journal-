@@ -1962,7 +1962,7 @@ function showWrappedSlides(metrics, year, archived = false, previousMetrics = nu
     const height = d ? paperHeight(d.paperMm) : null;
     const paper = slide.type === 'paper' ? `<div class="wrapped-paper-total"><strong>${fmt(d.pages)}</strong><span>oldal</span></div>
       <p class="wrapped-paper-caption">Becsült papírköteg-magasság</p>
-      <div class="wrapped-paper-stack"><div class="paper-pile" style="--pile-height:${Math.min(100,Math.max(14,Math.sqrt(d.pages)*.85))}px"></div><span>≈ ${fmt(height.value)} ${height.unit}</span></div>
+      <div class="wrapped-paper-stack"><div class="paper-pile" aria-hidden="true"></div><span class="paper-measure">≈ ${fmt(height.value)} ${height.unit}</span></div>
       <div class="wrapped-stats">${stat('Könyv',d.books)}${stat('Olvasónap',d.days)}</div>` : '';
     const activity = slide.type === 'activity' ? `<div class="wrapped-calendar">${d.calendar.map((days,m)=>`<div class="wrapped-calendar-row" data-season="${['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][m]}"><b>${MONTH_NAMES[m].slice(0,3)}</b><div>${days.map(day=>`<button type="button" class="calendar-dot ${day.future?'future':day.pages?'read':''}" title="${day.date}: ${day.pages} oldal" aria-label="${day.date}: ${day.pages} oldal" data-day="${day.date}: ${day.pages} oldal"></button>`).join('')}</div></div>`).join('')}</div><p class="calendar-selection" aria-live="polite"></p><div class="wrapped-stats">${stat('Olvasónap',d.days)}${stat('Olvasás nélküli nap',d.unread)}${stat('Olvasónap aránya (%)',d.percent)}${d.streak?stat('Leghosszabb sorozat (nap)',d.streak.days):''}</div><p>${d.streak?d.streak.start+' – '+d.streak.end:''}</p><p>${d.weekdays.length?'Legaktívabb hétköznap: '+d.weekdays.map(i=>['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'][i]).join(', '):''}</p>${[['Oldalak',d.bestPages],['Könyvek',d.bestBooks],['Olvasónapok',d.bestDays]].filter(([,v])=>v.length).map(([label,v])=>`<p>${label}: ${v.map(m=>MONTH_NAMES[m-1]).join(', ')}</p>`).join('')}` : '';
     const records = slide.type === 'records' ? `<div class="wrapped-records">${d.records.map(r=>`<section><b>${escapeHtml(r.label)} · ${fmt(r.value)} ${r.unit}</b>${r.books.map(b=>`<div>${b.coverUrl?`<img src="${escapeHtml(b.coverUrl)}" alt="">`:''}<span>${bookTitleButton(b)}</span></div>`).join('')}</section>`).join('')}${d.authors.length?`<p>Szerző: ${d.authors.map(a=>escapeHtml(a.name)+' · '+a.count).join(', ')}</p>`:''}${d.genres.length?`<p>Műfaj: ${d.genres.map(a=>escapeHtml(a.name)+' · '+a.count).join(', ')}</p>`:''}${d.dailyRecord?`<p>Napi rekord: ${d.dailyRecord.pages} oldal · ${d.dailyRecord.dates.join(', ')}</p>`:''}${d.weeklyRecord?`<p>Heti rekord: ${d.weeklyRecord.pages} oldal · ${d.weeklyRecord.dates.join(', ')}</p>`:''}</div>` : '';
@@ -2086,12 +2086,28 @@ function wrappedSlideCanvas(slideIndex, scale = 2) {
   if (slide.details) {
     const d=slide.details, format=n=>new Intl.NumberFormat('hu-HU',{maximumFractionDigits:1}).format(n);
     const height=slide.type==='paper' ? paperHeight(d.paperMm) : null;
-    const rows=slide.type==='paper' ? [['Elolvasott oldal',d.pages],['Papírköteg (becslés)',format(height.value)+' '+height.unit],['Elolvasott könyv',d.books],['Olvasónap',d.days]]
+    const rows=slide.type==='paper' ? [['Elolvasott oldal',d.pages],['Elolvasott könyv',d.books],['Olvasónap',d.days]]
       : slide.type==='activity' ? [['Olvasónap',d.days],['Olvasás nélküli nap',d.unread],['Olvasónap aránya (%)',d.percent],['Leghosszabb sorozat',d.streak?.days],['Kezdés',d.streak?.start],['Befejezés',d.streak?.end]]
       : slide.type==='records' ? [...d.records.flatMap(r=>r.books.map(b=>[r.label,b.title+' · '+format(r.value)+' '+r.unit])),['Napi rekord',d.dailyRecord?.pages],['Heti rekord',d.weeklyRecord?.pages],...d.authors.map(a=>['Szerző',a.name+' · '+a.count]),...d.genres.map(a=>['Műfaj',a.name+' · '+a.count])]
       : d.goals.map(g=>['Éves cél',g.percent+'% · '+g.actual+'/'+g.target]);
     let lineY=canvas.height*.49;
     ctx.textAlign='center';
+    if (slide.type==='paper') {
+      const x=canvas.width*.23, y=canvas.height*.36, w=canvas.width*.36, h=54;
+      ctx.save();
+      ctx.shadowColor='#b19acb99';ctx.shadowBlur=12;ctx.shadowOffsetY=6;
+      ctx.fillStyle='#fff6e8';ctx.fillRect(x,y,w,h);
+      ctx.restore();
+      ctx.fillStyle='#cbb9d5';
+      for(let offset=2;offset<h;offset+=3) ctx.fillRect(x,y+offset,w,1);
+      const marker=x+w+14;
+      ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();
+      ctx.moveTo(marker-5,y);ctx.lineTo(marker+5,y);ctx.moveTo(marker,y);ctx.lineTo(marker,y+h);
+      ctx.moveTo(marker-5,y+h);ctx.lineTo(marker+5,y+h);ctx.stroke();
+      ctx.textAlign='left';ctx.fillStyle='#fffafc';ctx.font='600 25px serif';
+      ctx.fillText('≈ '+format(height.value)+' '+height.unit,marker+12,y+h/2+8);
+      lineY=canvas.height*.52;ctx.textAlign='center';
+    }
     for(const [label,value] of rows.filter(([,v])=>v!=null)) {
       if(lineY>canvas.height*.86) break;
       ctx.fillStyle=accent;ctx.font='600 25px sans-serif';ctx.fillText(String(label),canvas.width/2,lineY,canvas.width*.85);
