@@ -50,7 +50,7 @@ export function buildReadingDetails(year,{books=[],readingLog=[],annualGoals=[]}
   return {...g,target,actual,percent:Math.round(actual/target*100),extra:Math.max(0,actual-target),reached};
  });
  return {pages,days:days.length,books:completed.length,averageDaily:days.length?pages/days.length:null,averageBook:lengths.length?lengths.reduce((a,b)=>a+b,0)/lengths.length:null,
-  paperMm:pages/2*0.1,calendar,totalDays,unread:totalDays-days.length,percent:totalDays?days.length/totalDays*100:0,streak,weekdays,months,bestPages:best('pages'),bestBooks:best('books'),bestDays:best('days'),
+  paperMm:pages*0.08,calendar,totalDays,unread:totalDays-days.length,percent:totalDays?days.length/totalDays*100:0,streak,weekdays,months,bestPages:best('pages'),bestBooks:best('books'),bestDays:best('days'),
   records,authors:counts(completed.flatMap(b=>[...new Set(splitBookAuthors(b.author))])),genres:counts(completed.flatMap(b=>[...new Set(b.genres||[])])),
   monthlyRecords:{pages:best('pages'),books:best('books'),maxPages:Math.max(0,...months.map(m=>m.pages)),maxBooks:Math.max(0,...months.map(m=>m.books))},
   dailyRecord:dailyBest?{pages:dailyBest,dates:days.filter(([,p])=>p===dailyBest).map(([d])=>d)}:null,
@@ -73,7 +73,7 @@ export function getWrappedPaperSummary(metrics) {
    .map(b => Number(b.pages)).filter(n => Number.isFinite(n) && n > 0);
  return {
   ...details, pages, days, books,
-  paperMm: pages / 2 * 0.1,
+  paperMm: pages * 0.08,
   averageDaily: details?.averageDaily ?? (days > 0 ? pages / days : null),
   averageBook: details?.averageBook ?? (lengths.length ? lengths.reduce((a,b)=>a+b,0)/lengths.length : null)
  };

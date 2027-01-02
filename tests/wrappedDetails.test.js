@@ -6,8 +6,8 @@ import { buildWrappedSlides } from '../src/yearWrapped.js';
 test('régi archívumban is megjelenik az oldalak becsült magassága', () => {
  const metrics = {year:2026,loggedPages:24311,readingDays:100,booksRead:20,coverage:{readingLog:true,completedBooks:true}};
  const paper = getWrappedPaperSummary(metrics);
- assert.equal(paper.paperMm,1215.55);
- assert.deepEqual(paperHeight(paper.paperMm),{value:1.21555,unit:'m'});
+ assert.equal(paper.paperMm,1944.88);
+ assert.equal(paperHeight(paper.paperMm).unit,'m'); assert.ok(Math.abs(paperHeight(paper.paperMm).value-1.94488)<1e-10);
  assert.equal(paper.averageDaily,243.11);
  assert.ok(buildWrappedSlides(metrics).some(s=>s.type==='paper' && s.details.pages===24311));
  assert.equal(getWrappedPaperSummary({coverage:{readingLog:false}}),null);
@@ -20,7 +20,7 @@ test('szökőév, egyedi napok, jövő és sorozatok',()=>{
  assert.equal(d.calendar[1].length,29);
  assert.equal(d.pages,35);assert.equal(d.days,3);assert.equal(d.streak.days,3);
  assert.equal(d.unread,58);assert.equal(d.records.find(r=>r.label==='Leggyorsabb befejezés').value,1);
- assert.deepEqual(paperHeight(1215.55),{value:1.21555,unit:'m'});
+ assert.equal(paperHeight(1944.88).unit,'m'); assert.ok(Math.abs(paperHeight(1944.88).value-1.94488)<1e-10);
 });
 test('túlteljesített cél és hiányzó adatok',()=>{
  const books=Array.from({length:3},(_,i)=>({status:'elolvasva',date:'2026-01-0'+(i+1),pages:100}));
