@@ -1332,8 +1332,6 @@ header{min-height:176px;padding-top:24px}
 .wrapped-paper-total span{font:italic 600 clamp(20px,3vw,30px) 'Newsreader',serif}
 .wrapped-paper-caption{margin:18px 0 6px;font-size:14px}
 .wrapped-story[data-slide-type="paper"] .wrapped-paper-stack{justify-content:flex-start;align-items:center;margin:10px 0 18px}
-.wrapped-paper-averages{border-top:1px solid currentColor;border-bottom:1px solid currentColor;border-color:color-mix(in srgb,currentColor,transparent 78%);padding:10px 0}
-.wrapped-paper-averages p{margin:4px 0;font-size:clamp(13px,2vw,17px)}
 .wrapped-story[data-slide-type="paper"] .wrapped-stats{justify-content:flex-start;margin-top:12px}
 .wrapped-calendar{display:grid;gap:4px;width:100%;margin:12px auto}
 .wrapped-calendar-row{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:5px;font-size:10px}
